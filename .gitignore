@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+*.pt
+*.tmp.*
+checkpoints/
+
+# local clone of anthropics/jacobian-lens (installed from GitHub, see requirements.txt)
+jacobian-lens/
+/runs/
+/data/
+!tests/data/*.pt

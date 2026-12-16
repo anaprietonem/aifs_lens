@@ -1,0 +1,45 @@
+# Python deps for aifs_jlens_drive.ipynb
+# Install from this directory:
+#   pip install -r requirements.txt
+#
+# flash-attn is intentionally NOT listed here — it needs a CUDA-build-matched
+# wheel index and is installed by its own notebook cell, e.g.:
+#   pip install 'flash-attn' --index-url https://wheels.astral.sh/simple/cu128/ \
+#       --extra-index-url https://download.pytorch.org/whl/cu128
+# If no matching wheel exists, the notebook's runtime stub falls back to
+# PyTorch SDPA automatically.
+
+torch>=2.2
+torch-geometric
+einops
+huggingface_hub
+numpy
+matplotlib
+pandas          # aifs-diagnostics tables and report
+
+# AIFS / anemoi model stack
+# anemoi-models must match the checkpoint: 0.5.0 for AIFS 1.1 (the default),
+# 0.3.1 for AIFS 1.0. Only one can be installed; run_jlens.sh switches it, or
+#   python -m aifs_jlens.versions --install [--ckpt X.ckpt]
+anemoi-models==0.5.0
+anemoi-utils
+anemoi-graphs==0.3.0
+anemoi-inference==0.12.0   # multi-step (medium-range) forecasts with a changed model
+h3
+scipy
+networkx
+pyyaml
+hydra-core
+omegaconf
+trimesh
+
+# ECMWF open-data snapshot download (aifs_jlens.data.download_real_snapshot)
+ecmwf-opendata
+earthkit-data<1.0
+earthkit-regrid<0.5
+
+# Jacobian lens (anthropics/jacobian-lens), pinned to the commit used here
+jlens @ git+https://github.com/anthropics/jacobian-lens.git@581d398613e5602a5af361e1c34d3a92ea82ba8e
+
+# This repository
+-e .
