@@ -15,7 +15,7 @@ from aifs_jlens.diagnostics.encoder import head_groups  # noqa: E402
 
 def test_all_steps_register():
     steps = pipeline.all_steps()
-    assert len(steps) == 59
+    assert len(steps) == 37                # the mapper steps of the blog
     keys = [s.key for s in steps]
     assert len(set(keys)) == len(keys)
     order = {s.key: s.order for s in steps}
