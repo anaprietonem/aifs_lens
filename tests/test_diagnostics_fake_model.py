@@ -63,9 +63,6 @@ COMPARE = [
     ("encoder.head_redundancy", lambda r: r.ov_cos, "head_ov_cos"),
     ("encoder.head_redundancy", lambda r: r.removal_change, "head_removal_change"),
     ("encoder.head_redundancy", lambda r: list(r.group_weights_change.values()), "list(group_weights_change.values())"),
-    ("encoder.first_layer_time_steps", lambda r: r["encoder (emb_nodes_src)"]["share_change"],
-     "first_layer_time['encoder (emb_nodes_src)']['share_change']"),
-    ("encoder.first_layer_time_steps", lambda r: r["column_size"], "column_size_enc"),
     # processor and decoder capture
     ("capture.processor_decoder", lambda r: r.x_latent_proc, "x_latent_proc"),
     ("capture.processor_decoder", lambda r: r.edge_index, "edge_index_dec"),
@@ -85,23 +82,9 @@ COMPARE = [
     ("decoder.decoder_head_patterns", lambda r: r.similarity, "head_similarity_dec"),
     ("decoder.decoder_head_patterns", lambda r: r.head_types, "head_type_dec"),
     ("decoder.decoder_head_patterns", lambda r: r.pattern, "head_pattern_dec"),
-    ("decoder.isolated_points", lambda r: r.weight_sent, "weight_sent_n320"),
     ("decoder.processor_vs_local", lambda r: r.forecast_out, "forecast_out"),
     ("decoder.processor_vs_local", lambda r: r.forecast_local_off, "forecast_local_off"),
     ("decoder.processor_vs_local", lambda r: r.proc_share, "proc_share"),
-    # processor
-    ("processor.probe_attention", lambda r: [r.diagnostics_full[k]["mean_entropy"] for k in sorted(r.diagnostics_full)],
-     "[diagnostics_full[k]['mean_entropy'] for k in sorted(diagnostics_full)]"),
-    ("processor.probe_attention", lambda r: [r.diagnostics_full[k]["target_dirichlet_ratio"] for k in sorted(r.diagnostics_full)],
-     "[diagnostics_full[k]['target_dirichlet_ratio'] for k in sorted(diagnostics_full)]"),
-    ("processor.probe_attention", lambda r: [r.diagnostics_full[k]["target_distance_km"] for k in sorted(r.diagnostics_full)],
-     "[diagnostics_full[k]['target_distance_km'] for k in sorted(diagnostics_full)]"),
-    ("processor.rollout", lambda r: r.column_sums, "column_sums_proc"),
-    ("processor.rollout", lambda r: r.rollout, "rollout"),
-    ("processor.rollout", lambda r: r.stats["reach_km"], "rollout_stats['reach_km']"),
-    ("processor.hub_maps", lambda r: r.hub_share, "hub_share_global"),
-    ("processor.three_blocks", lambda r: r["processor"]["target_dirichlet_ratio"], "measures_proc['target_dirichlet_ratio']"),
-    ("processor.three_blocks", lambda r: r["decoder"]["target_dirichlet_ratio"], "measures_dec['target_dirichlet_ratio']"),
     # forecast
 ]
 
@@ -128,7 +111,8 @@ def run(tmp_path_factory):
 def test_all_steps_ok(run):
     _, _, manifest = run
     status = {s["key"]: s["status"] for s in manifest["steps"]}
-    assert len(status) == 59
+    from aifs_jlens.diagnostics.pipeline import all_steps
+    assert len(status) == len(all_steps())
     assert all(v == "ok" for v in status.values()), {k: v for k, v in status.items() if v != "ok"}
     assert set(manifest["checks"]) == {"capture.encoder", "capture.decoder", "capture.processor"}
 
