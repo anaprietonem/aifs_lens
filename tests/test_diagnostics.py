@@ -26,8 +26,8 @@ def test_all_steps_register():
 
 def test_selecting_a_stage_adds_what_it_needs():
     steps = pipeline.all_steps()
-    chosen = {s.key for s in pipeline.select(steps, stages=["processor"])}
-    assert "decoder.decoder_dirichlet" in chosen  # three_blocks uses the decoder ratio
+    chosen = {s.key for s in pipeline.select(steps, stages=["decoder"])}
+    assert "capture.processor_decoder" in chosen  # the decoder steps need the processor output
     assert not any(k.startswith("forecast.") for k in chosen)
     only = {s.key for s in pipeline.select(steps, names=["encoder.head_measures"])}
     assert only == {"capture.model", "capture.graph", "capture.inputs", "capture.encoder_attention",
@@ -119,4 +119,4 @@ def test_run_and_report(tmp_path, monkeypatch):
     linked = report.write_run_report(run_dir, embed=False, filename="linked.html").read_text()
     assert 'src="results/encoder/fig.png"' in linked
     index = report.write_index(tmp_path / "runs").read_text(encoding="utf-8")
-    assert "20261007T00/index_standalone.html#encoder-broken" in index
+    assert "20261007T00/index.html#encoder-broken" in index
