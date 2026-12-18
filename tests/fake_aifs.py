@@ -6,7 +6,7 @@ The encoder (``GraphTransformerForwardMapper``), the processor (16 layers,
 random graph of 1,500 N320-like and 120 O96-like points, with 18 input
 variables. Everything is seeded, so a run gives the same numbers each time.
 ``write_inputs`` writes the snapshot of DATE, the analysis 6 h later and a
-checkpoint file with only the ``data_indices``.
+checkpoint file with only the ``data_indices`` and an identity input normaliser.
 """
 
 import shutil
@@ -100,6 +100,15 @@ class FakeAIFS(nn.Module):
         return out
 
 
+class InputNormalizer(nn.Module):
+    """The input normaliser of the checkpoint (normalised = raw * mul + add): here the identity."""
+
+    def __init__(self, n_vars):
+        super().__init__()
+        self.register_buffer("_norm_mul", torch.ones(n_vars))
+        self.register_buffer("_norm_add", torch.zeros(n_vars))
+
+
 def write_inputs(tmp):
     """Write the snapshot, the analysis 6 h later and the checkpoint stub; return (cache dir, ckpt path)."""
     from aifs_jlens.data import save_snapshot
@@ -116,5 +125,6 @@ def write_inputs(tmp):
         name_to_index={v: i for i, v in enumerate(VARS)},
         data=types.SimpleNamespace(input=types.SimpleNamespace(full=torch.arange(len(VARS)))))
     ckpt = tmp / "fake-aifs-1.1.ckpt"        # the name tells versions.check which AIFS version it stands for
-    torch.save(types.SimpleNamespace(data_indices=di), ckpt)
+    torch.save(types.SimpleNamespace(data_indices=di, pre_processors=nn.ModuleDict({"normalizer": InputNormalizer(len(VARS))})),
+               ckpt)
     return cache, ckpt
