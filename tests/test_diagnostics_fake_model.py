@@ -1,7 +1,7 @@
 """The diagnostics on a small real anemoi model, against the numbers of the notebook code — CPU, no download.
 
 ``tests/fake_aifs.py`` builds a seeded model from the real anemoi-models
-layers. All 49 steps run on it as functions, and each value in
+layers. All the steps run on it as functions, and each value in
 :data:`COMPARE` must equal the value that the notebook code (the cells of
 aifs_laplacian_entrophy.ipynb, as they ran before the conversion to
 functions) gave on the same model: ``tests/data/fake_notebook_reference.npz``.
@@ -37,7 +37,11 @@ REFERENCE = Path(__file__).parent / "data" / "fake_notebook_reference.npz"
 # (now decoder.decoder_dirichlet, the static-field parts removed; see decoder.decoder_input_paths), and
 # decoder.decoder_what_sets_weights (replaced by decoder.decoder_changed_input: other date, output change), and
 # encoder.learned_numbers, encoder.learned_stripes, encoder.stripes_vs_connections, processor.attention_vs_stripes
-# (replaced by learned.code and learned.paths).
+# (replaced by learned.code and learned.paths). Removed with their figures: the head patterns (weight by km east /
+# north) of encoder.head_patterns and decoder.decoder_head_patterns, and the entropy residual (and its correlation) of
+# decoder.decoder_geometry.
+# Renamed steps: the reference holds their values under the old name.
+RENAMED = {"decoder.decoder_dirichlet": "decoder.decoder_terrain_dirichlet"}
 COMPARE = [
     ("capture.graph", lambda r: r.dist_n320_to_o96, "dist_n320_to_o96"),
     ("capture.graph", lambda r: r.isolated_n320_enc, "isolated_n320_enc"),
@@ -55,7 +59,6 @@ COMPARE = [
     ("encoder.hub_maps", lambda r: r.ratio, "hub_ratio_enc"),
     ("encoder.geometry_vs_content", lambda r: r.content_table, "content_table_enc"),
     ("encoder.geometry_vs_content", lambda r: r.head_types, "head_type_enc"),
-    ("encoder.head_patterns", lambda r: r.pattern, "head_pattern_enc"),
     ("encoder.head_patterns", lambda r: r.similarity, "head_similarity_enc"),
     ("encoder.head_redundancy", lambda r: r.groups, "head_groups_enc"),
     ("encoder.head_redundancy", lambda r: r.head_means, "head_means_enc"),
@@ -76,12 +79,9 @@ COMPARE = [
     ("decoder.decoder_dirichlet", lambda r: r.ratio, "tdirich_dec_ratio"),
     ("decoder.decoder_geometry", lambda r: r.power, "geo_power"),
     ("decoder.decoder_geometry", lambda r: r.weight_r2, "geo_weight_r2"),
-    ("decoder.decoder_geometry", lambda r: r.entropy_residual, "entropy_dec_residual"),
-    ("decoder.decoder_geometry", lambda r: r.residual_corr, "geo_residual_corr"),
     ("decoder.decoder_head_patterns", lambda r: r.r2, "head_r2_dec"),
     ("decoder.decoder_head_patterns", lambda r: r.similarity, "head_similarity_dec"),
     ("decoder.decoder_head_patterns", lambda r: r.head_types, "head_type_dec"),
-    ("decoder.decoder_head_patterns", lambda r: r.pattern, "head_pattern_dec"),
     ("decoder.processor_vs_local", lambda r: r.forecast_out, "forecast_out"),
     ("decoder.processor_vs_local", lambda r: r.forecast_local_off, "forecast_local_off"),
     ("decoder.processor_vs_local", lambda r: r.proc_share, "proc_share"),
@@ -113,7 +113,14 @@ def test_all_steps_ok(run):
     status = {s["key"]: s["status"] for s in manifest["steps"]}
     from aifs_jlens.diagnostics.pipeline import all_steps
     assert len(status) == len(all_steps())
-    assert all(v == "ok" for v in status.values()), {k: v for k, v in status.items() if v != "ok"}
+    # The forecast steps run the model with anemoi-inference, which needs the metadata of a real checkpoint
+    # (anemoi.json); the fake checkpoint has only the data indices. They must fail for that reason only, or be
+    # skipped because they need a forecast step.
+    err = {s["key"]: s["error"] or "" for s in manifest["steps"]}
+    no_inference = {k for k, v in status.items() if k.startswith("forecast.") and
+                    (v == "failed" and "anemoi.json" in err[k] or v == "skipped" and "needs forecast." in err[k])}
+    assert all(v == "ok" for k, v in status.items() if k not in no_inference), \
+        {k: (v, err[k][-300:]) for k, v in status.items() if v != "ok" and k not in no_inference}
     assert set(manifest["checks"]) == {"capture.encoder", "capture.decoder", "capture.processor"}
 
 
@@ -134,6 +141,7 @@ def test_values_match_notebook(run):
     # The reference also holds values of steps dropped since (it was made once, from the
     # notebook code); every value still compared must be in it.
     where = {(m["step"], m["value"]): i for i, m in enumerate(meta)}
+    where.update({(new, e): where[(old, e)] for new, old in RENAMED.items() for s, e in list(where) if s == old})
     missing = [(k, e) for k, _, e in COMPARE if (k, e) not in where]
     assert not missing, missing
     bad = []
@@ -173,6 +181,7 @@ def test_report(run):
 
     run_dir, _, _ = run
     html = report.write_run_report(run_dir).read_text(encoding="utf-8")
-    assert html.count("<img") == 62
-    for stage in ("encoder", "decoder", "processor", "forecast"):
+    figures = [f for s in report.load_manifest(run_dir)["steps"] for f in s["files"] if f.endswith(".png")]
+    assert figures and html.count("<img") == len(figures)          # the report shows every figure of each step
+    for stage in ("encoder", "decoder", "forecast"):          # no processor steps yet
         assert f'id="{stage}"' in html
