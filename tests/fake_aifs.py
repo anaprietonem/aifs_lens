@@ -111,7 +111,7 @@ class InputNormalizer(nn.Module):
 
 def write_inputs(tmp):
     """Write the snapshot, the analysis 6 h later and the checkpoint stub; return (cache dir, ckpt path)."""
-    from aifs_jlens.data import save_snapshot
+    from aifs_lens.data import save_snapshot
 
     cache = tmp / "cache"
     cache.mkdir()

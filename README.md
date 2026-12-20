@@ -19,7 +19,7 @@ The steps and their methods are the same for both models. Only the model loading
 
 ```
 run_diagnostics.py          entry point (works from a checkout, no install needed)
-src/aifs_jlens/
+src/aifs_lens/
   models/                   one adapter for each model
     __init__.py               LoadedModel, adapter selection by AIFS_JLENS_MODEL
     single.py                 AIFS Single 1.1
@@ -67,7 +67,7 @@ Use one Python environment for each model, because each checkpoint needs its own
 ```bash
 python -m venv venv-single && source venv-single/bin/activate
 pip install -r requirements.txt                       # anemoi-models 0.5.0
-python -m aifs_jlens.models.versions                  # check that the installed version can load the checkpoint
+python -m aifs_lens.models.versions                  # check that the installed version can load the checkpoint
 ```
 
 For AIFS-ENS, make a second environment with `anemoi-models==0.6.0`. Put the checkpoint at
@@ -106,7 +106,7 @@ python run_diagnostics.py replot --out $DATA_DIR/runs --list         # the figur
 python run_diagnostics.py replot --out $DATA_DIR/runs --dates 2025-10-27T12 --figs forecast_heads_removed
 ```
 
-`aifs-diagnostics ...` and `python -m aifs_jlens.run ...` are the same command when the package is installed.
+`aifs-diagnostics ...` and `python -m aifs_lens.run ...` are the same command when the package is installed.
 
 ### On a Slurm cluster
 

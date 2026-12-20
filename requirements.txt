@@ -20,7 +20,7 @@ pandas          # aifs-diagnostics tables and report
 # AIFS / anemoi model stack
 # anemoi-models must match the checkpoint: 0.5.0 for AIFS 1.1 (the default),
 # 0.3.1 for AIFS 1.0, 0.6.0 for AIFS-ENS v1. Only one can be installed:
-#   python -m aifs_jlens.models.versions --install [--ckpt X.ckpt]
+#   python -m aifs_lens.models.versions --install [--ckpt X.ckpt]
 anemoi-models==0.5.0
 anemoi-utils
 anemoi-graphs==0.3.0
@@ -33,7 +33,7 @@ hydra-core
 omegaconf
 trimesh
 
-# ECMWF open-data snapshot download (aifs_jlens.data.download_real_snapshot)
+# ECMWF open-data snapshot download (aifs_lens.data.download_real_snapshot)
 ecmwf-opendata
 earthkit-data<1.0
 earthkit-regrid<0.5

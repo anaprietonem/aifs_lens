@@ -26,14 +26,14 @@ from test_diagnostics_fake_model import COMPARE, REFERENCE  # noqa: E402
 
 
 def current_values() -> list:
-    import aifs_jlens.models.loader
-    from aifs_jlens.run import runner
-    from aifs_jlens.run.pipeline import to_numpy
+    import aifs_lens.models.loader
+    from aifs_lens.run import runner
+    from aifs_lens.run.pipeline import to_numpy
 
     with tempfile.TemporaryDirectory() as tmp:
         cache, ckpt = fake_aifs.write_inputs(Path(tmp))
         model = fake_aifs.FakeAIFS().eval()
-        aifs_jlens.models.loader.load_aifs_checkpoint = lambda *a, **k: model
+        aifs_lens.models.loader.load_aifs_checkpoint = lambda *a, **k: model
         exposed = {}
         runner.run_date(runner.parse_date(fake_aifs.DATE), Path(tmp) / "runs", cache_dir=cache,
                         options={"ckpt": str(ckpt), "download_analyses": False}, expose=exposed)

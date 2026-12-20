@@ -2,7 +2,7 @@
 
 import torch
 
-from aifs_jlens.data import SNAPSHOT_FORMAT_VERSION, save_snapshot, snapshot_is_current
+from aifs_lens.data import SNAPSHOT_FORMAT_VERSION, save_snapshot, snapshot_is_current
 
 
 def test_saved_snapshot_is_current(tmp_path):

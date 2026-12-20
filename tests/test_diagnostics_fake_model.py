@@ -88,14 +88,14 @@ COMPARE = [
 
 @pytest.fixture(scope="module")
 def run(tmp_path_factory):
-    import aifs_jlens.models.loader
-    from aifs_jlens.run import report, runner
+    import aifs_lens.models.loader
+    from aifs_lens.run import report, runner
 
     tmp = tmp_path_factory.mktemp("fake_model")
     cache, ckpt = fake_aifs.write_inputs(tmp)
     model = fake_aifs.FakeAIFS().eval()
     mp = pytest.MonkeyPatch()
-    mp.setattr(aifs_jlens.models.loader, "load_aifs_checkpoint", lambda *a, **k: model)
+    mp.setattr(aifs_lens.models.loader, "load_aifs_checkpoint", lambda *a, **k: model)
     exposed = {}
     try:
         run_dir = runner.run_date(runner.parse_date(fake_aifs.DATE), tmp / "runs", cache_dir=cache,
@@ -108,7 +108,7 @@ def run(tmp_path_factory):
 def test_all_steps_ok(run):
     _, _, manifest = run
     status = {s["key"]: s["status"] for s in manifest["steps"]}
-    from aifs_jlens.run.pipeline import all_steps
+    from aifs_lens.run.pipeline import all_steps
     assert len(status) == len(all_steps())
     # The forecast steps run the model with anemoi-inference, which needs the metadata of a real checkpoint
     # (anemoi.json); the fake checkpoint has only the data indices. They must fail for that reason only, or be
@@ -130,7 +130,7 @@ FLIP_TOL = 0.1
 
 
 def test_values_match_notebook(run):
-    from aifs_jlens.run.pipeline import to_numpy
+    from aifs_lens.run.pipeline import to_numpy
 
     _, values, _ = run
     ref = np.load(REFERENCE)
@@ -174,7 +174,7 @@ def test_values_match_notebook(run):
 
 
 def test_report(run):
-    from aifs_jlens.run import report
+    from aifs_lens.run import report
 
     run_dir, _, _ = run
     html = report.write_run_report(run_dir).read_text(encoding="utf-8")
