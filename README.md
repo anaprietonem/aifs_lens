@@ -1,5 +1,7 @@
 # aifs_lens
 
+![version](https://img.shields.io/badge/version-0.1.0-blue) ![status](https://img.shields.io/badge/status-experimental-orange)
+
 Diagnostics of the attention heads in the AIFS mappers (encoder and decoder). The code makes the figures and numbers
 of the blog *Part 1 - Can we chop attention heads?*: where each head looks, what it reads and writes, what drives it,
 its effect on the forecast, and what it writes into the latent space.
