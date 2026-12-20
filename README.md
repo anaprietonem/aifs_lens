@@ -30,6 +30,7 @@ src/aifs_jlens/
     encoder.py                encoder steps
     decoder.py                decoder steps
     forecast.py               forecasts with heads removed or weights replaced (+6 h and 5-day rollouts)
+    mappers.py                the measures that the encoder and the decoder share (one method for both)
     hooks.py, metrics.py, mapper_paths.py   helpers of the steps
   plotting/                 figures; replot of figures from saved plot data
   run/                      command line, step runner, HTML report

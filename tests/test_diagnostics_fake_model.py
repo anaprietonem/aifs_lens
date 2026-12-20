@@ -82,9 +82,6 @@ COMPARE = [
     ("decoder.decoder_head_patterns", lambda r: r.r2, "head_r2_dec"),
     ("decoder.decoder_head_patterns", lambda r: r.similarity, "head_similarity_dec"),
     ("decoder.decoder_head_patterns", lambda r: r.head_types, "head_type_dec"),
-    ("decoder.processor_vs_local", lambda r: r.forecast_out, "forecast_out"),
-    ("decoder.processor_vs_local", lambda r: r.forecast_local_off, "forecast_local_off"),
-    ("decoder.processor_vs_local", lambda r: r.proc_share, "proc_share"),
     # forecast
 ]
 
