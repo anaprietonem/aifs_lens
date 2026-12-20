@@ -20,7 +20,7 @@ diagnostics = ["matplotlib", "pandas", "scipy", "huggingface_hub", "ecmwf-openda
 dev = ["pytest"]
 
 [project.scripts]
-aifs-diagnostics = "aifs_jlens.diagnostics.cli:main"
+aifs-diagnostics = "aifs_jlens.run.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

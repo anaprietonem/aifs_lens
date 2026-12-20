@@ -19,8 +19,8 @@ pandas          # aifs-diagnostics tables and report
 
 # AIFS / anemoi model stack
 # anemoi-models must match the checkpoint: 0.5.0 for AIFS 1.1 (the default),
-# 0.3.1 for AIFS 1.0. Only one can be installed; run_jlens.sh switches it, or
-#   python -m aifs_jlens.versions --install [--ckpt X.ckpt]
+# 0.3.1 for AIFS 1.0, 0.6.0 for AIFS-ENS v1. Only one can be installed:
+#   python -m aifs_jlens.models.versions --install [--ckpt X.ckpt]
 anemoi-models==0.5.0
 anemoi-utils
 anemoi-graphs==0.3.0

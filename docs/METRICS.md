@@ -1,7 +1,7 @@
 # Metrics and formulas
 
 All the metrics of the diagnostics, with the formula, the meaning of the values, and where the code is.
-Paths are relative to `src/aifs_jlens/diagnostics/`.
+Paths are relative to `src/aifs_jlens/steps/`.
 
 Notation:
 - `a_ij`: attention weight from query node `i` (edge destination) to source node `j` (the key).

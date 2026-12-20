@@ -9,8 +9,8 @@ pytest.importorskip("torch")
 pytest.importorskip("scipy")
 pytest.importorskip("torch_geometric")
 
-from aifs_jlens.diagnostics import pipeline, report, runner  # noqa: E402
-from aifs_jlens.diagnostics.encoder import head_groups  # noqa: E402
+from aifs_jlens.run import pipeline, report, runner  # noqa: E402
+from aifs_jlens.steps.encoder import head_groups  # noqa: E402
 
 
 def test_all_steps_register():
