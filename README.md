@@ -8,7 +8,7 @@ its effect on the forecast, and what it writes into the latent space.
 
 The code supports two models:
 
-| `AIFS_JLENS_MODEL` | Model | anemoi-models |
+| `AIFS_LENS_MODEL` | Model | anemoi-models |
 |---|---|---|
 | `single` (default) | AIFS Single 1.1 (`ecmwf/aifs-single-1.1`) | 0.5.0 |
 | `ens` | AIFS-ENS v1 (`aifs-ens-crps-1.0`) | 0.6.0 |
@@ -21,7 +21,7 @@ The steps and their methods are the same for both models. Only the model loading
 run_diagnostics.py          entry point (works from a checkout, no install needed)
 src/aifs_lens/
   models/                   one adapter for each model
-    __init__.py               LoadedModel, adapter selection by AIFS_JLENS_MODEL
+    __init__.py               LoadedModel, adapter selection by AIFS_LENS_MODEL
     single.py                 AIFS Single 1.1
     ens.py                    AIFS-ENS v1 (wraps the model so that it has the AIFS 1.1 API)
     loader.py, versions.py    load a checkpoint; check the anemoi-models version
@@ -94,7 +94,7 @@ python run_diagnostics.py run --dates 2025-10-27T12 --steps forecast_test
 python run_diagnostics.py run --from 2025-01-01T00 --to 2025-01-10T00 --every 24
 
 # AIFS-ENS v1 (in the ENS environment), results in a separate folder
-AIFS_JLENS_MODEL=ens python run_diagnostics.py run --dates 2025-10-27T12 --out $DATA_DIR/runs_ens_v1
+AIFS_LENS_MODEL=ens python run_diagnostics.py run --dates 2025-10-27T12 --out $DATA_DIR/runs_ens_v1
 ```
 
 Other commands (CPU only):

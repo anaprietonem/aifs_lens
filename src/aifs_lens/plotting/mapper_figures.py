@@ -5,8 +5,8 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 
-from aifs_jlens.plotting.plots import INPUT_PART_NOTE, draw_map, fig_input_chain, pe_label
-from aifs_jlens.plotting.replot import REPLOT, replottable
+from aifs_lens.plotting.plots import INPUT_PART_NOTE, draw_map, fig_input_chain, pe_label
+from aifs_lens.plotting.replot import REPLOT, replottable
 
 # ── changed_input: the figures ───────────────────────────────────────────
 def fig_input_parts_effect(d):
@@ -172,7 +172,7 @@ def fig_encoder_neighbours(d):
 def _dec_pca_groups(vs):
     import re
     fams = ["z", "t", "u", "v", "w", "q"]; bands = ["upper", "mid", "low"]
-    from aifs_jlens.plotting.replot import VAR_DIAG, VAR_SURFACE
+    from aifs_lens.plotting.replot import VAR_DIAG, VAR_SURFACE
     def g(v):
         m_ = re.fullmatch(r"([a-z]+)_(\d+)", v)
         if not m_ or m_.group(1) not in fams:
@@ -206,7 +206,7 @@ def fig_decoder_output_pca(d):
                 ax.text(j, k, f"{M[k, j]:.2f}", ha="center", va="center", fontsize=11, color="k" if M[k, j] > 0.6 * np.nanmax(M) else "w")
     ax.set_xticks(range(len(cols))); ax.set_xticklabels(cols, rotation=60, ha="right")
     ax.set_yticks(range(n)); ax.set_yticklabels([f"PC{k + 1} ({100 * d['var'][k]:.1f}%)" for k in range(n)])
-    from aifs_jlens.plotting.replot import VAR_DIAG
+    from aifs_lens.plotting.replot import VAR_DIAG
     n_surf = sum(1 for c in cols[18:] if c not in VAR_DIAG)
     for x_ in list(range(3, 18, 3)) + ([18 + n_surf] if n_surf < len(cols) - 18 else []):
         ax.axvline(x_ - 0.5, color="w", lw=1.5)
@@ -236,7 +236,7 @@ def fig_decoder_output_pca(d):
 
 def fig_decoder_output_pca_maps(d):
     """The score maps of the first components."""
-    from aifs_jlens.plotting.plots import draw_map
+    from aifs_lens.plotting.plots import draw_map
     maps = np.asarray(d["maps"], np.float32); nm = maps.shape[0]; plt.rcParams.update({"font.size": 13})
     nr = int(np.ceil(nm / 3))
     fig, axs = plt.subplots(nr, 3, figsize=(24, 4.75 * nr)); axs = np.atleast_1d(axs).ravel()

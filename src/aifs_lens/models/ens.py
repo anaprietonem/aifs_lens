@@ -1,4 +1,4 @@
-"""AIFS-ENS v1 (aifs-ens-crps-1.0, anemoi-models 0.6): the adapter for AIFS_JLENS_MODEL=ens.
+"""AIFS-ENS v1 (aifs-ens-crps-1.0, anemoi-models 0.6): the adapter for AIFS_LENS_MODEL=ens.
 
 The steps and their methods are the same as for AIFS 1.1; only the loading of the model is different. Venv:
 /path/to/home/venv/aifsens1. What is different in this model, and what this module does about it:

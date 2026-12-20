@@ -142,7 +142,7 @@ def run_date(
         "started": _dt.datetime.now().isoformat(timespec="seconds"),
         "finished": None,
         "checkpoint": None,
-        "versions": {d: _version(d) for d in ("anemoi-models", "torch", "aifs-jlens")},
+        "versions": {d: _version(d) for d in ("anemoi-models", "torch", "aifs-lens")},
         "options": options,
         "selected": {"stages": list(stages or []), "steps": list(steps or [])},
         "checks": checks,

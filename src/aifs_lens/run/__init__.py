@@ -9,7 +9,7 @@ date and the report module writes the HTML report of each date
   run/runner.py         runs the sections of one date (logs, manifest, figures)
   run/report.py         the HTML report of a date and the index over the dates
   run/cli.py            the command line (``aifs-diagnostics``)
-  models/               the model adapters (AIFS_JLENS_MODEL = single or ens)
+  models/               the model adapters (AIFS_LENS_MODEL = single or ens)
   steps/capture.py      the model, the graphs, the encoder inputs, the encoder attention,
                         the processor pass and the decoder attention, the chunked decoder
   steps/encoder.py      the encoder sections

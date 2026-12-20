@@ -878,7 +878,7 @@ def mapper_heads_rollout(out, run, model: LoadedModel, graph: Graph, inputs: Enc
         group_names[b] = [f"{b}: heads {', '.join(map(str, g))} removed" if g else None for g in (act, sil, rest)]
         changes += [g for g in group_names[b] if g]
     changes += ([f"encoder: head {rand_head} random, same size"] if rand_head is not None else []) + [noise]
-    groups_only = os.environ.get("AIFS_JLENS_ROLLOUT_GROUPS_ONLY") == "1"    # only the normal model and the groups:
+    groups_only = os.environ.get("AIFS_LENS_ROLLOUT_GROUPS_ONLY") == "1"    # only the normal model and the groups:
     if groups_only:                                                         # writes only the RMSE table
         changes = [c for c in changes if ": heads " in c]
     res = _with_runner(lambda runner_cls: _medium_range(run, model, graph, inputs, runner_cls, changes,

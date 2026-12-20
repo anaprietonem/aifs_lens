@@ -3,7 +3,7 @@
     single   AIFS Single 1.1 (default)          venv with anemoi-models 0.5
     ens      AIFS-ENS v1 (aifs-ens-crps-1.0)    venv with anemoi-models 0.6
 
-The environment variable AIFS_JLENS_MODEL selects the adapter. Every step is the same for each model: only the
+The environment variable AIFS_LENS_MODEL selects the adapter. Every step is the same for each model: only the
 loading of the model, the change of the stored analyses to the model's variables, and a check of the rebuilt forecast
 are different. Each adapter module has:
 
@@ -36,10 +36,10 @@ class LoadedModel:
 
 
 def name() -> str:
-    """The selected model: AIFS_JLENS_MODEL, or the default."""
-    m = os.environ.get("AIFS_JLENS_MODEL", DEFAULT) or DEFAULT
+    """The selected model: AIFS_LENS_MODEL, or the default."""
+    m = os.environ.get("AIFS_LENS_MODEL", DEFAULT) or DEFAULT
     if m not in MODELS:
-        raise ValueError(f"AIFS_JLENS_MODEL={m!r}: use one of {', '.join(MODELS)}")
+        raise ValueError(f"AIFS_LENS_MODEL={m!r}: use one of {', '.join(MODELS)}")
     return m
 
 

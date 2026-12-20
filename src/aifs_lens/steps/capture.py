@@ -199,7 +199,7 @@ def _xyz_deg(latlon):
 # ── steps ──────────────────────────────────────────────────────────────────
 @step("capture", "model", needs=("run",), cell=2)
 def model(out, run) -> LoadedModel:
-    """Load the model that AIFS_JLENS_MODEL selects (default: AIFS Single 1.1) in float32 (see aifs_lens.models)."""
+    """Load the model that AIFS_LENS_MODEL selects (default: AIFS Single 1.1) in float32 (see aifs_lens.models)."""
     global STATE_CONVERT
     m = models.adapter().load(run)
     STATE_CONVERT = m.state_convert

@@ -1,4 +1,4 @@
-"""AIFS Single 1.1 (aifs-single-mse-1.1, anemoi-models 0.5): the default model. AIFS_JLENS_MODEL=single or not set."""
+"""AIFS Single 1.1 (aifs-single-mse-1.1, anemoi-models 0.5): the default model. AIFS_LENS_MODEL=single or not set."""
 
 from __future__ import annotations
 
