@@ -199,11 +199,12 @@ def fig_decoder_output_pca(d):
         fig, (ax, ax2) = plt.subplots(2, 1, figsize=(max(18, 0.6 * len(cols)), 14), gridspec_kw=dict(height_ratios=[8, 5]))
     else:
         fig, ax = plt.subplots(figsize=(max(18, 0.6 * len(cols)), 8)); ax2 = None
-    im = ax.imshow(M, aspect="auto", cmap="RdBu_r", vmin=0)
+    lim_m = float(np.nanmax(np.abs(M))) or 1.0
+    im = ax.imshow(M, aspect="auto", cmap="RdBu_r", vmin=-lim_m, vmax=lim_m)
     for k in range(n):
         for j in range(len(cols)):
             if np.isfinite(M[k, j]) and M[k, j] >= 0.1:
-                ax.text(j, k, f"{M[k, j]:.2f}", ha="center", va="center", fontsize=11, color="k" if M[k, j] > 0.6 * np.nanmax(M) else "w")
+                ax.text(j, k, f"{M[k, j]:.2f}", ha="center", va="center", fontsize=11, color="white" if M[k, j] > 0.6 * lim_m else "black")
     ax.set_xticks(range(len(cols))); ax.set_xticklabels(cols, rotation=60, ha="right")
     ax.set_yticks(range(n)); ax.set_yticklabels([f"PC{k + 1} ({100 * d['var'][k]:.1f}%)" for k in range(n)])
     from aifs_lens.plotting.replot import VAR_DIAG
@@ -267,11 +268,11 @@ def fig_decoder_output_pca_heads(d):
     a1.set_xticks(xs); a1.set_xticklabels([f"PC{k}" for k in xs]); a1.set_ylabel("% of the variance of\nthe predicted 6-h change")
     a1.grid(axis="y", alpha=0.3); a1.legend(fontsize=12, ncol=6, loc="upper right")
     a1.set_title("1. who writes each component (bar height: the component's variance)", fontsize=13, fontweight="bold", loc="left")
-    lim = float(A.max()); im = a2.imshow(A, aspect="auto", cmap="RdBu_r", vmin=0, vmax=lim)
+    lim = float(np.abs(A).max()) or 1.0; im = a2.imshow(A, aspect="auto", cmap="RdBu_r", vmin=-lim, vmax=lim)
     for h in range(H):
         for k in range(n):
             if A[h, k] >= 0.05:
-                a2.text(k, h, f"{A[h, k]:.1f}", ha="center", va="center", fontsize=11, color="w" if A[h, k] < 0.6 * lim else "k")
+                a2.text(k, h, f"{A[h, k]:.1f}", ha="center", va="center", fontsize=11, color="white" if abs(A[h, k]) > 0.6 * lim else "black")
     a2.set_xticks(range(n)); a2.set_xticklabels([f"PC{k}" for k in xs]); a2.set_yticks(range(H))
     a2.set_yticklabels([f"head {h} (total {tot[h]:.1f}%)" for h in range(H)], fontsize=12)
     fig.colorbar(im, ax=a2, shrink=0.9, label="% of the variance written along the component")
