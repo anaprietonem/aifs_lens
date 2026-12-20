@@ -11,3 +11,8 @@ jacobian-lens/
 /runs/
 /data/
 !tests/data/*.pt
+
+# job scripts and Slurm logs stay local (machine-specific paths)
+*.sh
+*.sbatch
+slurm_*.out
