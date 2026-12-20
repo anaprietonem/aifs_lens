@@ -102,7 +102,7 @@ def run(tmp_path_factory):
     exposed = {}
     try:
         run_dir = runner.run_date(runner.parse_date(fake_aifs.DATE), tmp / "runs", cache_dir=cache,
-                                  options={"ckpt": str(ckpt), "medium_range": False}, expose=exposed)
+                                  options={"ckpt": str(ckpt)}, expose=exposed)
     finally:
         mp.undo()
     return run_dir, exposed["values"], report.load_manifest(run_dir)
