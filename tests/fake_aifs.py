@@ -67,6 +67,7 @@ class FakeAIFS(nn.Module):
         g["hidden", "to", "data"].edge_dirs = torch.randn(dec.shape[1], 2)
         self._graph_data = g
         self._graph_name_data, self._graph_name_hidden = "data", "hidden"
+        self.num_input_channels = len(VARS)
 
         n_in = 2 * len(VARS) + 12
         kernels = DotDict({k: instantiate(v) for k, v in load_layer_kernels({}).items()})
@@ -128,3 +129,57 @@ def write_inputs(tmp):
     torch.save(types.SimpleNamespace(data_indices=di, pre_processors=nn.ModuleDict({"normalizer": InputNormalizer(len(VARS))})),
                ckpt)
     return cache, ckpt
+
+
+class FakeRunner:
+    """Stands in for anemoi-inference's SimpleRunner on the fake model, so the rollout steps also run in the tests.
+
+    ``run(input_states=..., lead_time="Nh")`` steps the fake model 6 h at a time, as AnemoiModelEncProcDec does:
+    encoder -> processor (+ skip) -> decoder -> prognostic outputs added to the last state. The forcings stay as in
+    the last input state. The fields are in the normalised units (the normaliser of the checkpoint is the identity).
+    """
+
+    def __init__(self, net, ckpt, device="cpu"):
+        import einops
+        obj = torch.load(ckpt, map_location="cpu", weights_only=False)
+        net.float()          # SimpleRunner loads its own float32 model; the steps before may have cast parts to float16
+        self.model = types.SimpleNamespace(model=net, data_indices=obj.data_indices, pre_processors=obj.pre_processors)
+        self._rearrange = einops.rearrange
+
+    @torch.no_grad()
+    def _step(self, x):
+        """x [1, 2, 1, N_DATA, V] -> the forecast 6 h after the last state [N_DATA, len(OUTPUTS)]."""
+        from anemoi.models.distributed.shapes import get_shape_shards
+        net = self.model.model
+        x_data = torch.cat((self._rearrange(x, "b t e g v -> (b e g) (t v)"), net.node_attributes("data", 1)), dim=-1)
+        x_hid = net.node_attributes("hidden", 1)
+        sh = (get_shape_shards(x_data, 0), get_shape_shards(x_hid, 0))
+        x_data, lat = net.encoder((x_data, x_hid), batch_size=1, shard_shapes=sh, model_comm_group=None)
+        lat = net.processor(lat, batch_size=1, shard_shapes=[list(lat.shape)], model_comm_group=None) + lat
+        y = net.decoder((lat, x_data), batch_size=1, shard_shapes=(get_shape_shards(lat, 0), sh[0]), model_comm_group=None)
+        return net._assemble_output(y, x[:, -1], batch_size=1, ensemble_size=1, dtype=torch.float32)[0, 0]
+
+    def run(self, *, input_states, lead_time):
+        import datetime as _dt
+        hours = int(str(lead_time).rstrip("h"))
+        fields = {v: np.asarray(input_states["fields"][v], dtype=np.float32) for v in VARS}     # [2, N_DATA] each
+        date = input_states["date"]
+        for _ in range(hours // 6):
+            x = torch.as_tensor(np.stack([fields[v] for v in VARS], axis=-1))[None, :, None]   # [1, 2, 1, N, V]
+            f = self._step(x).numpy()
+            date = date + _dt.timedelta(hours=6)
+            new = {v: f[:, i] for i, v in enumerate(OUTPUTS)}
+            fields = {v: np.stack([fields[v][-1], new.get(v, fields[v][-1])]) for v in VARS}
+            yield dict(date=date, fields={**{v: fields[v][-1] for v in VARS}, "tp": new["tp"]})
+
+
+def patch_rollouts(mp, net, ckpt):
+    """Monkeypatch the rollout steps to use FakeRunner (no anemoi-inference, no real checkpoint)."""
+    from aifs_lens.steps import forecast, rollout
+
+    class _Runner(FakeRunner):
+        def __init__(self, path, device="cpu"):
+            super().__init__(net, path, device)
+
+    for mod in (rollout, forecast):          # forecast.py imports _with_runner by name
+        mp.setattr(mod, "_with_runner", lambda fn, model: fn(_Runner))

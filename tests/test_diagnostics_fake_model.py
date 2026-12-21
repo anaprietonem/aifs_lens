@@ -96,6 +96,9 @@ def run(tmp_path_factory):
     model = fake_aifs.FakeAIFS().eval()
     mp = pytest.MonkeyPatch()
     mp.setattr(aifs_lens.models.loader, "load_aifs_checkpoint", lambda *a, **k: model)
+    fake_aifs.patch_rollouts(mp, model, ckpt)
+    import aifs_lens.steps.forecast
+    mp.setattr(aifs_lens.steps.forecast, "HEADS_RUN", 2)   # forecast_test: 2 heads per mapper run alone (time), the rest copies      # the rollout steps on the fake model, without anemoi-inference
     exposed = {}
     try:
         run_dir = runner.run_date(runner.parse_date(fake_aifs.DATE), tmp / "runs", cache_dir=cache,
@@ -110,14 +113,8 @@ def test_all_steps_ok(run):
     status = {s["key"]: s["status"] for s in manifest["steps"]}
     from aifs_lens.run.pipeline import all_steps
     assert len(status) == len(all_steps())
-    # The forecast steps run the model with anemoi-inference, which needs the metadata of a real checkpoint
-    # (anemoi.json); the fake checkpoint has only the data indices. They must fail for that reason only, or be
-    # skipped because they need a forecast step.
-    err = {s["key"]: s["error"] or "" for s in manifest["steps"]}
-    no_inference = {k for k, v in status.items() if k.startswith("forecast.") and
-                    (v == "failed" and "anemoi.json" in err[k] or v == "skipped" and "needs forecast." in err[k])}
-    assert all(v == "ok" for k, v in status.items() if k not in no_inference), \
-        {k: (v, err[k][-300:]) for k, v in status.items() if v != "ok" and k not in no_inference}
+    assert all(v == "ok" for v in status.values()), \
+        {k: (v, (s["error"] or "")[-300:]) for s in manifest["steps"] for k, v in [(s["key"], s["status"])] if v != "ok"}
     assert set(manifest["checks"]) == {"capture.encoder", "capture.decoder", "capture.processor"}
 
 

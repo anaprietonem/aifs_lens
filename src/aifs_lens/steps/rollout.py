@@ -33,6 +33,103 @@ MEDIUM_RANGE_CHUNKS = 4              # ANEMOI_INFERENCE_NUM_CHUNKS for the rollo
 MEDIUM_RANGE_CHUNKS_SAFE = 16        # used when a first step with MEDIUM_RANGE_CHUNKS runs out of GPU memory
 
 
+def _head_mechanism(net, graph: Graph, block: str, h: int, mode: str):
+    """A mapper head removed (held at its fixed mean) with one part of what follows kept as in the normal model.
+    Each step runs the encoder twice: first normal (recorded), then with the head removed.
+      "LN frozen": every LayerNorm of the encoder block and of the processor uses the mean and variance of its input
+                   in the normal run (the processor also runs twice: on the normal encoder output, recorded, then on
+                   the changed one): the LayerNorms do not rescale the vectors after the head is removed.
+      "MLP fixed": the node MLP update of the encoder block is the one of the normal run: the MLP does not react.
+    Decoder: the same with the decoder block; no processor follows it (LN frozen: only the decoder block's
+    LayerNorms). For one step (with FIRST_STEP_ONLY): the recorded statistics belong to the normal forecast of that step."""
+    enc = net.encoder if block == "encoder" else net.decoder          # the mapper whose head is removed
+    proc = net.processor if block == "encoder" else None
+    head_name = f"{block}: head {h} removed"
+    st = {"phase": None, "rec": {}, "idx": {}}
+    handles = []
+
+    def _use(mod, out, new):
+        return new.to(out.dtype)
+
+    def _ln_hook(mod, inp, out):
+        if mode != "LN frozen" or st["phase"] is None:
+            return None
+        x = inp[0].float()
+        if st["phase"] == "record":
+            st["rec"].setdefault(id(mod), []).append((x.mean(-1, keepdim=True), x.var(-1, unbiased=False, keepdim=True)))
+            return None
+        i = st["idx"].get(id(mod), 0)
+        st["idx"][id(mod)] = i + 1
+        mu, var = st["rec"][id(mod)][i]
+        y = (x - mu) / torch.sqrt(var + mod.eps)
+        if mod.weight is not None:
+            y = y * mod.weight.float()
+        if mod.bias is not None:
+            y = y + mod.bias.float()
+        return _use(mod, out, y)
+
+    def _mlp_hook(mod, inp, out):
+        if mode != "MLP fixed" or st["phase"] is None:
+            return None
+        key = id(mod)
+        if st["phase"] == "record":
+            st["rec"].setdefault(key, []).append(out.detach().clone())
+            return None
+        i = st["idx"].get(key, 0)
+        st["idx"][key] = i + 1
+        return st["rec"][key][i]
+
+    for m_ in list(enc.proc.modules()) + (list(proc.modules()) if proc is not None else []):
+        if isinstance(m_, torch.nn.LayerNorm):
+            handles.append(m_.register_forward_hook(_ln_hook))
+    handles.append(enc.proc.node_dst_mlp.register_forward_hook(_mlp_hook))
+    enc_orig = enc.forward
+    proc_orig = proc.forward if proc is not None else None
+
+    def _enc(*a, **kw):
+        # v2: the normal run on the same "heads" path as the run with the head removed, so that the LayerNorm
+        # calls come in the same order with the same sizes (v1: no change)
+        back = _heads_path(enc)
+        st["rec"], st["idx"], st["phase"] = {}, {}, "record"
+        try:
+            out_n = enc_orig(*a, **kw)
+            undo = _medium_range_change(net, graph, head_name)
+            st["phase"], st["idx"] = "apply", {}
+            try:
+                out_c = enc_orig(*a, **kw)
+            finally:
+                undo()
+        finally:
+            back()
+            st["phase"] = None
+        if mode == "LN frozen" and proc is not None:
+            st["enc_n"] = out_n[1] if isinstance(out_n, (tuple, list)) else out_n
+        return out_c
+
+    def _proc(x, *a, **kw):
+        if mode != "LN frozen" or "enc_n" not in st:
+            return proc_orig(x, *a, **kw)
+        st["phase"] = "record"
+        proc_orig(st.pop("enc_n"), *a, **kw)
+        st["phase"], st["idx"] = "apply", {}
+        try:
+            return proc_orig(x, *a, **kw)
+        finally:
+            st["phase"], st["rec"] = None, {}
+
+    enc.forward = _enc
+    if proc is not None:
+        proc.forward = _proc
+
+    def _undo():
+        for h_ in handles:
+            h_.remove()
+        enc.__dict__.pop("forward", None)
+        if proc is not None:
+            proc.__dict__.pop("forward", None)
+    return _undo
+
+
 def _heads_path(mapper):
     """v2 mappers (shard_strategy "edges") do not call shard_output_seq: the mapper and its block use the "heads"
     path (with no process group the same numbers, no sharding). Returns the undo. v1: no shard_strategy, no change."""
@@ -148,6 +245,9 @@ def _medium_range_change(net, graph: Graph, name: str):
         cm = hooks.mapper_change(mapper, ei, alpha_fixed=alpha)
         cm.__enter__()
         return lambda: cm.__exit__(None, None, None)
+    lnm = re.fullmatch(r"(encoder|decoder): head (\d+) removed, (LN frozen|MLP fixed)", name)
+    if lnm:
+        return _head_mechanism(net, graph, lnm.group(1), int(lnm.group(2)), lnm.group(3))
     m = re.fullmatch(r"(encoder|decoder): heads? ([\d, ]+) (removed|random, same size)", name)
     if m:
         # each head's message (all points, before the output projection) held at its FIXED mean

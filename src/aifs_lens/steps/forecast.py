@@ -28,6 +28,21 @@ from aifs_lens.steps.rollout import (FIRST_STEP_ONLY, INPUT_NOISE, MEDIUM_RANGE_
 from aifs_lens.plotting.forecast_figures import ACTIVE_MIN, HEAD_TYPE_COLOUR, SILENT_MAX  # (also registers the figures)
 
 SINGLE_ENCODER_HEADS = True          # False: only the groups of heads (16 full model runs fewer)
+# Tests only (tests/test_diagnostics_fake_model.py): run only the first HEADS_RUN heads of each mapper alone (and their
+# random controls); the other heads get a COPY of the result of head (h % HEADS_RUN), so that the later steps still
+# have a value for every head. None (all real runs): every head is run.
+HEADS_RUN = None
+
+
+def _copy_head_results(effect, block, n_h):
+    """HEADS_RUN set: the heads not run get the results of head h % HEADS_RUN (tests only, see HEADS_RUN)."""
+    if HEADS_RUN is None:
+        return
+    for h in range(HEADS_RUN, n_h):
+        for kind in ("removed", "random, same size"):
+            src = f"{block}: head {h % HEADS_RUN} {kind}"
+            if src in effect:
+                effect[f"{block}: head {h} {kind}"] = effect[src]
 
 
 HEAD_TYPE_HATCH = {"distance": "", "direction": "//", "content": ".."}
@@ -207,13 +222,13 @@ def forecast_test(out, run, model: LoadedModel, graph: Graph, inputs: EncoderInp
             alpha_fixed=group_alpha(encoder_attention.alpha, hr.multi, enc_dev))
     enc_changes[f"encoder: the {len(enc_small)} smallest heads removed {enc_small}"] = dict(remove_heads=tuple(enc_small), head_means=hr.head_means)
     enc_changes[f"encoder: the {len(enc_large)} largest heads removed {enc_large}"] = dict(remove_heads=tuple(enc_large), head_means=hr.head_means)
-    enc_single = ({f"encoder: head {h} removed": dict(remove_heads=(h,), head_means=hr.head_means) for h in range(n_he)}
+    enc_single = ({f"encoder: head {h} removed": dict(remove_heads=(h,), head_means=hr.head_means) for h in range(n_he if HEADS_RUN is None else HEADS_RUN)}
                   if SINGLE_ENCODER_HEADS else {})
     # the control of each head removal: a random change of the head's message with the same
     # size at each node (hooks.matched_random), so the information of the head is told apart
     # from how sensitive the rest of the model is to any change of that size
     enc_random = ({f"encoder: head {h} random, same size": dict(perturb_heads=(h,), head_means=hr.head_means)
-                   for h in range(n_he)} if SINGLE_ENCODER_HEADS else {})
+                   for h in range(n_he if HEADS_RUN is None else HEADS_RUN)} if SINGLE_ENCODER_HEADS else {})
     t0 = time.time()
     # attention against MLP: all heads at their mean (the attention
     # sends no detail), the same with the node MLP skipped, and the MLP skipped alone
@@ -227,6 +242,7 @@ def forecast_test(out, run, model: LoadedModel, graph: Graph, inputs: EncoderInp
         measure(name, *full_model(encoder_change=change))
         if i == 0:
             print(f"one full model run: {time.time() - t0:.0f} s; {len(enc_all) - 1} more for the encoder")
+    _copy_head_results(effect, "encoder", n_he)
 
     # decoder changes: the processor output is the normal one
     xp0 = run_processor(inputs.processor_input.float())
@@ -239,9 +255,10 @@ def forecast_test(out, run, model: LoadedModel, graph: Graph, inputs: EncoderInp
 
     hm_dec = decoder_chunked.head_means
     measure("decoder: equal weights", *decoder_only(equal_weights=True))
-    for h in range(n_hd):
+    for h in range(n_hd if HEADS_RUN is None else HEADS_RUN):
         measure(f"decoder: head {h} removed", *decoder_only(remove_heads=(h,), head_means=hm_dec))
         measure(f"decoder: head {h} random, same size", *decoder_only(perturb_heads=(h,), head_means=hm_dec))
+    _copy_head_results(effect, "decoder", n_hd)
     single_dec = np.array([np.median(effect[f"decoder: head {h} removed"]["move"]) for h in range(n_hd)])
     order_d = np.argsort(single_dec)
     dec_small, dec_large = sorted(int(h) for h in order_d[:n_hd // 2]), sorted(int(h) for h in order_d[-(n_hd // 4):])
