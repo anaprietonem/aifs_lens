@@ -15,6 +15,7 @@ import sys
 import types
 import warnings
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -208,3 +209,34 @@ def var_order_of(obj) -> list[str]:
     n2i = obj.data_indices.name_to_index
     inp = set(int(x) for x in obj.data_indices.data.input.full.flatten())
     return sorted([name for name, idx in n2i.items() if idx in inp], key=lambda k: n2i[k])
+
+
+def input_scale(raw) -> dict[str, tuple[float, float]]:
+    """The input normaliser of a loaded checkpoint: {variable: (mul, add)}, normalised = raw * mul + add.
+
+    The multiplier and offset already hold the method of each variable ("mean-std", "std", "max", "none", ...),
+    so they cannot disagree with what the model was trained on.
+    """
+    n2i: dict[str, int] = getattr(raw.data_indices, "name_to_index", {})
+    norm = next((m for m in raw.pre_processors.modules() if type(m).__name__ == "InputNormalizer"), None)
+    if norm is None or not hasattr(norm, "_norm_mul") or not hasattr(norm, "_norm_add"):
+        raise RuntimeError("Could not find the input normaliser (with _norm_mul / _norm_add) in the "
+                           "checkpoint's pre_processors.")
+    mul = norm._norm_mul.detach().cpu().numpy().astype(np.float64)
+    add = norm._norm_add.detach().cpu().numpy().astype(np.float64)
+    return {name: (float(mul[i]), float(add[i])) for name, i in n2i.items()}
+
+
+def input_spec(path: str):
+    """What a snapshot needs from a checkpoint: (scale, var_order, lat, lon).
+
+    scale: see :func:`input_scale`; var_order: the input variables in the order of the model input;
+    lat, lon: the data-grid points in degrees, in the model's node order.
+    """
+    raw = torch.load(path, map_location="cpu", pickle_module=_StubPickle, weights_only=False)
+    model = raw.model
+    latlon = np.degrees(model._graph_data[model._graph_name_data].x.cpu().numpy().astype(np.float64))
+    spec = input_scale(raw), var_order_of(raw), latlon[:, 0], latlon[:, 1]
+    del raw
+    return spec
+
