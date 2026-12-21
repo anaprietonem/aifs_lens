@@ -156,7 +156,7 @@ def converter(names_from, scale_from, names_to, scale_to):
 
 
 def _scale_and_names(ckpt):
-    from aifs_lens.data import input_scale
+    from aifs_lens.models.loader import input_scale
     from aifs_lens.models.loader import _StubPickle
     obj = torch.load(ckpt, map_location="cpu", pickle_module=_StubPickle, weights_only=False)
     return input_scale(obj), var_order_of(obj), obj

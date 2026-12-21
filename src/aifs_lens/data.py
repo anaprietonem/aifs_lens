@@ -1,25 +1,15 @@
-"""Utilities for building a corpus of weather snapshots for Jacobian fitting.
+"""Model inputs from ECMWF open data, saved as snapshot files.
 
-A "snapshot" is a single atmospheric state (one timestamp) saved as a ``.pt``
-file.  The file must contain the model inputs as the model saw them in
-training: every input variable present (also the computed forcings: position,
-date, time of day, insolation), on the model's data grid, and scaled with the
-method the checkpoint stores for each variable (not all variables use
-zero-mean / unit-variance).
+A "snapshot" is one input of the model (two states, 6 hours apart) saved as a
+``.pt`` file. It holds the inputs as the model saw them in training: every
+input variable (also the computed forcings: position, date, time of day,
+insolation), on the model's N320 grid, and scaled with the method the
+checkpoint stores for each variable (not all variables use zero mean / unit
+variance).
 
-.. note::
-   **AIFS v1.0 was trained on ECMWF operational IFS analysis (HRES), not ERA5.**
-   Always use ECMWF open-data (``step=0`` analysis + ``step=6`` forecast as
-   a 6-hourly proxy) rather than ERA5 reanalysis for meaningful Jacobian results.
-
-Typical workflow
-----------------
-1. Call :func:`download_real_snapshot` to obtain a real operational analysis
-   state — this is the recommended path for producing meaningful Jacobian plots.
-2. Or load an anemoi-datasets ``ZarrDataset`` built from operational data and
-   call :func:`save_snapshot` directly for each timestamp.
-3. Pass the list of paths to :func:`snapshot_corpus` to get the ``prompts``
-   argument for ``jlens.fit``.
+AIFS was trained on ECMWF operational IFS analyses (HRES), not on ERA5, so
+:func:`download_real_snapshot` takes both states from the open-data analyses.
+The steps call it (``steps/capture.py``, ``steps/rollout.py``) for each date.
 
 Snapshot format
 ---------------
@@ -48,7 +38,7 @@ from torch import Tensor
 
 
 # ---------------------------------------------------------------------------
-# AIFS v1.0 variable lists  (must match what the model was trained with)
+# AIFS input variables (must match what the model was trained with)
 # ---------------------------------------------------------------------------
 
 #: Surface parameters (12 fields).
@@ -157,28 +147,6 @@ def snapshot_is_current(path: str) -> bool:
     return isinstance(payload, dict) and payload.get("format_version", 1) >= SNAPSHOT_FORMAT_VERSION
 
 
-def snapshot_corpus(
-    snapshot_dir: str,
-    n_max: int | None = None,
-    *,
-    pattern: str = "*.pt",
-) -> list[str]:
-    """Return a sorted list of snapshot file paths for Jacobian fitting.
-
-    Args:
-        snapshot_dir: Directory containing ``.pt`` snapshot files.
-        n_max: If set, return at most this many paths (useful for quick tests).
-        pattern: Glob pattern used to find files (default ``"*.pt"``).
-
-    Returns:
-        List of absolute path strings, sorted lexicographically.
-    """
-    paths = sorted(Path(snapshot_dir).glob(pattern))
-    if n_max is not None:
-        paths = paths[:n_max]
-    return [str(p) for p in paths]
-
-
 def download_real_snapshot(
     output_path: str,
     *,
@@ -233,7 +201,7 @@ def download_real_snapshot(
         from aifs_lens.data import download_real_snapshot
         snap = download_real_snapshot(
             "/tmp/aifs_snap.pt",
-            ckpt_path="/path/to/aifs-single-mse-1.0.ckpt",
+            ckpt_path="/path/to/aifs-single-mse-1.1.ckpt",
         )
     """
     import gc
@@ -284,46 +252,9 @@ def download_real_snapshot(
     if ckpt_path is None:
         raise ValueError("ckpt_path is required to read normalisation statistics.")
 
-    from aifs_lens.models.loader import _StubPickle
-    _log("Loading normalisation statistics from checkpoint ...")
-    _raw = torch.load(
-        ckpt_path, map_location="cpu", pickle_module=_StubPickle, weights_only=False
-    )
-    # Scaling. The checkpoint's input normaliser holds one multiplier and one
-    # offset per variable (normalised = raw * mul + add). They already encode
-    # the method of each variable ("mean-std", "std", "max", "none", ...), so
-    # using them cannot disagree with what the model was trained on.
-    aifs_scale = input_scale(_raw)
-
-    # Data-grid coordinates of the model, in degrees, in the model's node
-    # order. The computed forcings are made on exactly these points.
-    _model = _raw.model
-    _latlon = np.degrees(_model._graph_data[_model._graph_name_data].x.cpu().numpy().astype(np.float64))
-    grid_lat, grid_lon = _latlon[:, 0], _latlon[:, 1]
-
-    # The encoder's emb_nodes_src expects only the model INPUT variables
-    # (di.data.input), NOT all 115 variables in name_to_index.
-    # data.input contains the integer indices (into the full N_vars space)
-    # of the prognostic + some diagnostic variables the model actually reads.
-    # data.input is a TensorIndex; .full gives the underlying integer tensor of indices.
-    _inp = _raw.data_indices.data.input
-    _inp_tensor = getattr(_inp, "full", None)
-    if _inp_tensor is None:
-        # Fallback: try accessing the attribute named 'full' via dict or direct attribute
-        _inp_tensor = vars(_inp).get("full", None) or getattr(_inp, "_full", None)
-    if _inp_tensor is None:
-        _log("  [warn] could not read data.input indices — using all variables")
-        data_input_idx: set[int] = set(n2i.values())
-    else:
-        data_input_idx: set[int] = set(int(x) for x in _inp_tensor.flatten())
-    # Ordered variable list: only model inputs, sorted by their stats-array index.
-    # This matches what the encoder's emb_nodes_src weight was trained for.
-    var_order: list[str] = sorted(
-        [name for name, idx in n2i.items() if idx in data_input_idx],
-        key=lambda k: n2i[k],
-    )
-
-    del _raw
+    from aifs_lens.models.loader import input_spec
+    _log("Reading the input scaling, variables and grid from the checkpoint ...")
+    aifs_scale, var_order, grid_lat, grid_lon = input_spec(ckpt_path)
     gc.collect()
 
     _log(f"  {len(var_order)} variables found in checkpoint (name_to_index)")
@@ -508,15 +439,3 @@ def download_real_snapshot(
     _log(f"  finite    : {x_snap.isfinite().all().item()}")
     _log(f"  mean/std  : {x_snap.mean().item():.3f} / {x_snap.std().item():.3f}")
     return output_path
-
-
-def input_scale(raw) -> dict[str, tuple[float, float]]:
-    """The input normaliser of a loaded checkpoint: {variable: (mul, add)}, normalised = raw * mul + add."""
-    n2i: dict[str, int] = getattr(raw.data_indices, "name_to_index", {})
-    norm = next((m for m in raw.pre_processors.modules() if type(m).__name__ == "InputNormalizer"), None)
-    if norm is None or not hasattr(norm, "_norm_mul") or not hasattr(norm, "_norm_add"):
-        raise RuntimeError("Could not find the input normaliser (with _norm_mul / _norm_add) in the "
-                           "checkpoint's pre_processors.")
-    mul = norm._norm_mul.detach().cpu().numpy().astype(np.float64)
-    add = norm._norm_add.detach().cpu().numpy().astype(np.float64)
-    return {name: (float(mul[i]), float(add[i])) for name, i in n2i.items()}

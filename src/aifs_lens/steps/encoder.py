@@ -473,7 +473,7 @@ def head_sends(out, model: LoadedModel, graph: Graph, inputs: EncoderInputs) -> 
     each head (matrices, message, update) for forecast.head_summary."""
     from aifs_lens.steps.mapper_paths import head_updates
     from aifs_lens.plotting.plots import input_refs, reference_plotdata
-    from aifs_lens.data import input_scale
+    from aifs_lens.models.loader import input_scale
     from aifs_lens.models.loader import _StubPickle
     fn = MapperFunction(model.net.encoder, encoder=True, n_dst=graph.n_hidden, chunk=4096)
     dev = fn.P.device
