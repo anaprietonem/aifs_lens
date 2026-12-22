@@ -33,13 +33,13 @@ box(2.6, 13.6, 5.8, 0.9, f"INPUT  x\n{V} variables at T − 6 h and T, on {GD} p
 box(1.2, 11.9, 5.2, 0.9, f"{GD} input: [T − 6 h | T | {AD} node attributes]\n{NCOL} columns", "#eeeeee")
 box(6.9, 11.9, 2.4, 0.9, f"{GH} node attributes\n{AH} columns", "#eeeeee")
 box(2.4, 9.4, 5.4, 1.7, f"ENCODER  ({GD} → {GH})\nquery: {GH} node;  key, value: {GD} points\n"
-    "m = sum of weights × (v + e)\noutput = projection + skip + MLP", "#fbe3cf", size=10.5)
+    r"$m_i = \sum_j \alpha_{ij}\,(v_j + e_{ij})$" "\noutput = projection + skip + MLP", "#fbe3cf", size=10.5)
 box(2.4, 6.6, 5.2, 1.6, f"PROCESSOR  ({PL} layers, on {GH})\nin each layer:  state = state + attention\n"
     f"                       state = state + MLP\noutput = lat0 + all {PL} updates", "#dcdcf5", size=10.5)
 box(3.3, 5.3, 3.4, 0.6, f"processor output + lat0   [{GH}, {D}]", "#ffffff", size=10)
 box(2.4, 2.6, 5.4, 2.0, f"DECODER  ({GH} → {GD})\nt = embedding of the {GD} input\nquery: from t;  key, value: {DEC_EDGES} nearest {GH} nodes\n"
-    "m = sum of weights × (v + e)\no = projection(m + self term) + t\ny = output layer(MLP(o) + o)", "#d8efd9", size=10.5)
-box(3.3, 0.6, 3.4, 0.9, "F = y + x at T\nforecast at T + 6 h", "#eeeeee", weight="bold")
+    r"$m_i = \sum_j \alpha_{ij}\,(v_j + e_{ij})$" "\n" r"$o = P\,(m + r) + t$" "\n" r"$y = \mathrm{out}(\mathrm{MLP}(o) + o)$", "#d8efd9", size=10.5)
+box(3.3, 0.6, 3.4, 0.9, r"$F = y + x_T$" "\nforecast at T + 6 h", "#eeeeee", weight="bold")
 
 arrow([(4.2, 13.55), (3.8, 12.9)])
 arrow([(3.8, 11.85), (3.8, 11.15)])

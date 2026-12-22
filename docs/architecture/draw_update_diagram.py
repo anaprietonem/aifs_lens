@@ -24,27 +24,27 @@ def arrow(ax, points, color="#333333", lw=1.8):
 
 
 def column(ax, title, sub, src_txt, dst_txt, n_src, out_txt, extra=None, decoder=False):
-    msg = "message (one per head)\nm_i = Σ_j α_ij (value_j + e_ij)\n" if decoder else "messages, one per head\nm_i = Σ_j α_ij (value_j + e_ij)\n"
-    selft = "self term\nr_i = W_S · LN(t_i)\n(from the point embedding)" if decoder else "self term\nr_i = W_S · LayerNorm(t_i)\n(node i's own input)"
-    mlpt = "MLP update  =  MLP(LN(y_i))" if decoder else "MLP update  =  MLP(LayerNorm(y_i))"
-    skipt = "skip t_i\n(point\nembedding)" if decoder else "skip t_i\n(node i's\nembedding)"
-    yskip = "+ y_i (skip)"
+    msg = r"message (one per head)" "\n" r"$m_i = \sum_j \alpha_{ij}\,(v_j + e_{ij})$" "\n" if decoder else r"messages, one per head" "\n" r"$m_i = \sum_j \alpha_{ij}\,(v_j + e_{ij})$" "\n"
+    selft = r"self term" "\n" r"$r_i = W_S\,\mathrm{LN}(t_i)$" "\n(from the point embedding)" if decoder else r"self term" "\n" r"$r_i = W_S\,\mathrm{LN}(t_i)$" "\n(node i's own input)"
+    mlpt = r"MLP update  =  $\mathrm{MLP}(\mathrm{LN}(y_i))$"
+    skipt = r"skip $t_i$" "\n(point\nembedding)" if decoder else r"skip $t_i$" "\n(node i's\nembedding)"
+    yskip = r"+ $y_i$ (skip)"
     ax.set_xlim(-0.6, 11.2); ax.set_ylim(0, 12); ax.axis("off")
     ax.text(5, 11.7, title, ha="center", fontsize=18, fontweight="bold")
     ax.text(5, 11.3, sub, ha="center", fontsize=13)
     box(ax, 0.3, 9.9, 3.8, 0.9, src_txt, SRC, weight="bold")
     box(ax, 5.6, 9.9, 4.1, 0.9, dst_txt, DST, size=12, weight="bold")
     box(ax, 0.3, 8.1, 5.0, 1.1, msg + n_src, ATT, size=12)
-    ax.text(3.0, 7.62, "split: value part (α fixed)\n+ weight part (α changes)" if decoder else "split: values path (α fixed)\n+ weights path (α changes)",
+    ax.text(3.0, 7.62, r"split: value part ($\alpha$ fixed)" "\n" r"+ weight part ($\alpha$ changes)" if decoder else r"split: values path ($\alpha$ fixed)" "\n" r"+ weights path ($\alpha$ changes)",
             ha="left", fontsize=11, style="italic")
     box(ax, 5.9, 8.1, 3.8, 1.1, selft, SELF, size=12)
     if decoder:   # the split's grouping: the processor route (P m) and the point's own route (P r + t)
-        box(ax, 0.3, 6.2, 5.0, 0.9, "processor route  =  P · m_i", OUT, size=13, weight="bold")
-        box(ax, 5.9, 6.2, 3.8, 0.9, "local route  =  P · r_i  +  t_i", SELF, size=13, weight="bold")
-        box(ax, 0.3, 4.6, 9.4, 0.9, "latent state  y_i  =  processor route  +  local route", OUT, size=14, weight="bold")
+        box(ax, 0.3, 6.2, 5.0, 0.9, r"processor route  =  $P\,m_i$", OUT, size=13, weight="bold")
+        box(ax, 5.9, 6.2, 3.8, 0.9, r"local route  =  $P\,r_i + t_i$", SELF, size=13, weight="bold")
+        box(ax, 0.3, 4.6, 9.4, 0.9, r"latent state  $y_i$  =  processor route  +  local route", OUT, size=14, weight="bold")
     else:
-        box(ax, 0.3, 6.2, 9.4, 0.9, f"attention update  =  P · (m_i + r_i)        (P: all {EH} heads together, {D} × {D})", OUT, size=13, weight="bold")
-        box(ax, 0.3, 4.6, 9.4, 0.9, "y_i  =  P · (m_i + r_i)  +  t_i", OUT, size=14, weight="bold")
+        box(ax, 0.3, 6.2, 9.4, 0.9, rf"attention update  =  $P\,(m_i + r_i)$        ($P$: all {EH} heads together, {D} × {D})", OUT, size=13, weight="bold")
+        box(ax, 0.3, 4.6, 9.4, 0.9, r"$y_i = P\,(m_i + r_i) + t_i$", OUT, size=14, weight="bold")
     box(ax, 0.3, 3.0, 9.4, 0.9, mlpt, MLPC, size=13, weight="bold")
     box(ax, 0.3, 1.4, 9.4, 0.9, out_txt, OUT, size=13, weight="bold")
     # arrows
@@ -64,7 +64,7 @@ def column(ax, title, sub, src_txt, dst_txt, n_src, out_txt, extra=None, decoder
     arrow(ax, [(5.0, 4.55), (5.0, 3.95)])
     arrow(ax, [(5.0, 2.95), (5.0, 2.35)])
     arrow(ax, [(0.25, 5.05), (-0.25, 5.05), (-0.25, 1.85), (0.25, 1.85)], color="#555555", lw=2.2)    # y_i carried past the MLP
-    ax.text(-0.3, 3.45, "+ y_i (skip)", fontsize=11, ha="center", va="center", color="#333333",
+    ax.text(-0.3, 3.45, r"+ $y_i$ (skip)", fontsize=11, ha="center", va="center", color="#333333",
             bbox=dict(fc=SKIP, ec="#555555", boxstyle="round,pad=0.25"))
     if extra:
         ax.text(5, 0.6, extra, ha="center", fontsize=12, style="italic")
@@ -72,12 +72,12 @@ def column(ax, title, sub, src_txt, dst_txt, n_src, out_txt, extra=None, decoder
 
 fig, axes = plt.subplots(1, 2, figsize=(24, 12))
 column(axes[0], "Encoder block: update part", f"{GD} points j → {GH} node i",
-       f"sources j: {GD} points\nweather input (T−6, T) + fields", f"destination i: {GH} node\nt_i = emb(position + learned numbers)",
-       f"(~{ENC_E['mean']:.0f} {GD} points per node)", "encoder output  =  y_i + MLP update   → processor",
-       "In the split figures: update = P(Δm + Δr) (values + weights + self term), skip = Δt, MLP = ΔMLP update.")
+       f"sources j: {GD} points\nweather input (T−6, T) + fields", f"destination i: {GH} node\n" r"$t_i = \mathrm{emb}$(position + learned numbers)",
+       f"(~{ENC_E['mean']:.0f} {GD} points per node)", r"encoder output  =  $y_i$ + MLP update   → processor",
+       r"In the split figures: update = $P\,(\Delta m + \Delta r)$ (values + weights + self term), skip = $\Delta t$, MLP = $\Delta$MLP update.")
 column(axes[1], "Decoder block", f"{GH} nodes j → target {GD} point i",
-       f"processor output\n({GH} node states)", "point input → point embedding\nt_i = emb(point input)",
-       f"({DEC_EDGES} {GH} nodes per point)", "block output = y_i + MLP update  →  output layer\n→ predicted change (decoder output)",
+       f"processor output\n({GH} node states)", r"point input → point embedding" "\n" r"$t_i = \mathrm{emb}$(point input)",
+       f"({DEC_EDGES} {GH} nodes per point)", r"block output = $y_i$ + MLP update  →  output layer" "\n→ predicted change (decoder output)",
        "forecast = point input at T + predicted change (prognostic variables)", decoder=True)
 fig.suptitle("The update part of the mapper blocks: messages, self term, skip and MLP", fontsize=19)
 plt.tight_layout(rect=(0, 0, 1, 0.96))
