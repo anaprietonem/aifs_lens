@@ -1,7 +1,7 @@
 """Read the architecture facts of an AIFS checkpoint and write them to a JSON file.
 
-The diagrams (draw_*_diagram.py) and the tables (make_tables.py) are made from this file, so they hold the numbers of
-the given model, not numbers written in by hand. Heavy (loads the checkpoint): run it in a Slurm job, not on a login node.
+The diagrams (draw_*_diagram.py) and the shape tables (make_shapes_table.py) are made from this file, so they hold the numbers of
+the given model, not numbers written in by hand. It loads the checkpoint (a few GB of memory).
 
     python docs/architecture/model_facts.py --ckpt <file.ckpt> --name "AIFS Single 1.1" --out docs/architecture/single_1.1
 """

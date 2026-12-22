@@ -1,7 +1,9 @@
-"""Write the metrics table (from docs/METRICS.md) and the shape tables of each block (from facts.json) as Markdown.
+"""Write <model folder>/shapes.md: one table per block (encoder, processor, decoder, output) with the shapes of
+the given model, from <model folder>/facts.json (written by model_facts.py).
 
-    python docs/architecture/make_tables.py docs/architecture/single_1.1
-writes metrics_table.md and shapes.md into that folder. Light: runs anywhere (no model is loaded).
+    python docs/architecture/make_shapes_table.py docs/architecture/single_1.1
+
+No model is loaded.
 """
 
 from __future__ import annotations
@@ -10,30 +12,6 @@ import json
 import os
 import re
 import sys
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-METRICS = os.path.join(HERE, "..", "METRICS.md")
-
-
-def metrics_table() -> str:
-    """Every table row of METRICS.md in one table, with its section. METRICS.md stays the only source."""
-    rows, section = [], ""
-    for line in open(METRICS, encoding="utf-8"):
-        m = re.match(r"## \d+\.\s*(.+)", line)
-        if m:
-            section = m.group(1).strip()
-            continue
-        if not line.startswith("|") or set(line.strip()) <= set("|-: "):
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if cells[0] in ("Metric", "Test", "Readout"):          # header rows
-            continue
-        name, formula, rest = cells[0], cells[1] if len(cells) > 1 else "", " ".join(cells[2:])
-        rows.append(f"| {section} | {name} | {formula} | {rest} |")
-    head = ["# Metrics", "", "All the metrics of the repo (from docs/METRICS.md; edit that file, not this one).", "",
-            "| Section | Metric | Formula | Values / code |", "|---|---|---|---|"]
-    return "\n".join(head + rows) + "\n"
-
 
 def shapes_tables(f: dict) -> str:
     """One table per block: term | formula | shape | input | role, with the numbers of the model."""
@@ -115,10 +93,9 @@ def main(argv=None):
         sys.exit(__doc__)
     folder = argv[0]
     f = json.load(open(os.path.join(folder, "facts.json")))
-    for name, text in (("metrics_table.md", metrics_table()), ("shapes.md", shapes_tables(f))):
-        path = os.path.join(folder, name)
-        open(path, "w", encoding="utf-8").write(text)
-        print(f"-> {path}")
+    path = os.path.join(folder, "shapes.md")
+    open(path, "w", encoding="utf-8").write(shapes_tables(f))
+    print(f"-> {path}")
 
 
 if __name__ == "__main__":

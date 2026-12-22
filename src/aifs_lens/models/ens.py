@@ -1,7 +1,7 @@
 """AIFS-ENS v1 (aifs-ens-crps-1.0, anemoi-models 0.6): the adapter for AIFS_LENS_MODEL=ens.
 
-The steps and their methods are the same as for AIFS 1.1; only the loading of the model is different. Venv:
-/path/to/home/venv/aifsens1. What is different in this model, and what this module does about it:
+The steps and their methods are the same as for AIFS 1.1; only the loading of the model is different. It needs its own Python environment
+(anemoi-models 0.6). What is different in this model, and what this module does about it:
   - Input: 101 variables (no swvl1, swvl2), its own normalisation. The stored analyses (103 variables, normalised by
     AIFS 1.1) are changed to physical units and normalised for this model (LoadedModel.state_convert).
   - The encoder input of an N320 point is [T - 6 h | T | T smoothed, the 88 prognostic variables | position (4) | step

@@ -108,21 +108,6 @@ python run_diagnostics.py replot --out $DATA_DIR/runs --dates 2025-10-27T12 --fi
 
 `aifs-diagnostics ...` and `python -m aifs_lens.run ...` are the same command when the package is installed.
 
-### On a Slurm cluster
-
-The repository has no job scripts, because they contain the paths and accounts of one machine. A minimal job script:
-
-```bash
-#!/bin/bash
-#SBATCH --gres=gpu:1
-#SBATCH --mem=64G
-#SBATCH --time=10:00:00
-source /path/to/venv-single/bin/activate
-export DATA_DIR=/path/to/data
-cd "$SLURM_SUBMIT_DIR"
-python -u run_diagnostics.py run --dates "$@" --subprocess
-```
-
 All the steps take about 60–70 minutes for one date on one GPU.
 
 ## Tests
@@ -136,5 +121,29 @@ reference values in `tests/data/`.
 
 ## Documentation
 
-- `docs/METRICS.md`: the formula and the meaning of each metric.
-- `docs/*.png`: the diagrams of the model, the attention and the update (made by `docs/draw_*.py`).
+- `docs/METRICS.md`: the formula and the meaning of each metric. `docs/metrics_table.md`: all of them in one table.
+- `docs/architecture/<model>/`: for each model, `shapes.md` (the shape of each term of the encoder, processor and
+  decoder) and three diagrams (`model_diagram.png`, `attention_diagram.png`, `update_diagram.png`).
+
+### Architecture docs
+
+The numbers in the shape tables and the diagrams come from the checkpoint, not from the text of the scripts.
+
+```bash
+# 1. read the model (loads the checkpoint) -> docs/architecture/single_1.1/facts.json
+python docs/architecture/model_facts.py --ckpt aifs-single-mse-1.1.ckpt --name "AIFS Single 1.1" \
+    --out docs/architecture/single_1.1
+# 2. the shape tables of the model -> docs/architecture/single_1.1/shapes.md
+python docs/architecture/make_shapes_table.py docs/architecture/single_1.1
+# 3. the diagrams of the model -> docs/architecture/single_1.1/*_diagram.png
+cd docs/architecture && for s in model attention update; do python draw_${s}_diagram.py single_1.1; done
+# the metrics table of the repo (no model needed) -> docs/metrics_table.md
+python docs/architecture/make_metrics_table.py
+```
+
+`facts.json` is a small summary of the model: the grids and their number of nodes, the variables, the node
+attributes, the latent size, the heads and head size of each block, the edges per node, the processor layers and
+window. Steps 2 and 3 read only this file, so they do not load the checkpoint again.
+
+Claude Code skills for these tasks are in `.claude/skills/`: `architecture-diagram`, `component-shapes` and
+`metrics-table`.
