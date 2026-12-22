@@ -1,0 +1,66 @@
+{
+  "name": "AIFS Single 1.1",
+  "ckpt": "aifs-single-mse-1.1.ckpt",
+  "data_grid": {
+    "name": "N320",
+    "nodes": 542080
+  },
+  "latent_grid": {
+    "name": "O96",
+    "nodes": 40320
+  },
+  "input_variables": 103,
+  "output_variables": 102,
+  "prognostic_variables": 90,
+  "diagnostic_variables": 12,
+  "input_times": 2,
+  "node_attributes": {
+    "data": 12,
+    "hidden": 12
+  },
+  "latent_dim": 1024,
+  "encoder": {
+    "heads": 16,
+    "hidden_dim": 1024,
+    "head_dim": 64,
+    "edges": {
+      "min": 15,
+      "mean": 18.6,
+      "max": 40,
+      "total": 748348
+    },
+    "edge_attributes": [
+      "edge_dirs",
+      "edge_index",
+      "edge_length",
+      "edge_type"
+    ],
+    "trainable_edge_dim": 8
+  },
+  "processor": {
+    "layers": 16,
+    "heads": 16,
+    "head_dim": 64,
+    "window": 1120,
+    "mlp_hidden": 4096,
+    "kind": "TransformerProcessorBlock"
+  },
+  "decoder": {
+    "heads": 16,
+    "hidden_dim": 1024,
+    "head_dim": 64,
+    "edges": {
+      "min": 3,
+      "mean": 3.0,
+      "max": 3,
+      "total": 1626240
+    },
+    "edge_attributes": [
+      "edge_dirs",
+      "edge_index",
+      "edge_length",
+      "edge_type"
+    ],
+    "trainable_edge_dim": 8
+  }
+}

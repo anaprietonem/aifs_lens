@@ -72,6 +72,9 @@ Code: `forecast.py`. All MSEs are area-weighted, per variable, then the median o
 |---|---|---|
 | Skill | `MSE(x̂ᶜ - a) / MSE(x_t - a)` | 1: as good as persistence. Lower is better. Normal 6 h forecast ≈ 0.08. |
 | Error ratio | `MSE(x̂ᶜ - a) / MSE(x̂ - a)` | 1: the change has no effect. 2: twice the error. |
+| RMSE ratio | `sqrt(median skill(x̂ᶜ) / median skill(x̂))`, median over the prognostic variables | 1: no effect. The bars of the heads-removed figures. |
+| MSE ratio (per variable) | `skill(x̂ᶜ) / skill(x̂)` for each variable | 1: no effect. The upper heat map of the removed figures. |
+| Added error (per variable) | `skill(x̂ᶜ) - skill(x̂)` for each variable | In units of the real 6-h change: 1 = the added error is as large as the change. Does not inflate the variables with a small normal error. |
 | Correlation of the change | `corr(x̂ᶜ - x_t, x̂ - x_t)` (anomaly correlation, area-weighted) | 1: the forecast change is unchanged. |
 | Random control | the same change size at each node, in a random direction (`hooks.matched_random`) | Shows if an effect comes from *which* part was changed, or only from the change size. |
 | First step only | the change only in the first 6 h step of a rollout | If the error decays: the part is needed at every step. |
