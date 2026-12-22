@@ -476,7 +476,7 @@ class ChunkedDecoder:
 
     @torch.no_grad()
     def __call__(self, x_proc, x_dst_in, edge_attr=None, remove_heads=(), head_means=None, equal_weights=False,
-                 alpha_fixed=None, perturb_heads=(), skip_mlp=False, local_off=False,
+                 alpha_fixed=None, perturb_heads=(), mlp_mean=None, local_off=False,
                  remove_self_heads=(), self_means=None, keep_messages=None, want_output=True, want_alpha=False, want_means=False,
                  node_chunk=32768) -> dict:
         """One decoder pass.
@@ -489,7 +489,8 @@ class ChunkedDecoder:
         alpha_fixed: [edges, heads] weights to use instead (order of ``edge_index_base``);
         perturb_heads: the control of remove_heads, a random change of the message of these
         heads with the same size at each point as replacing it by ``head_means[h]``;
-        skip_mlp: the node MLP of the destination skipped (output = projection + skip);
+        mlp_mean: [d] the node MLP output of every point is this mean over the N320 points (want_means returns it as
+        ``mlp_mean``, from the normal pass);
         local_off: the local path off, no self term and no skip (the query still reads the local input);
         remove_self_heads: the self term of these heads (their part of lin_self, the local route) is replaced by
         ``self_means[h]`` [heads, d] (the mean over the N320 points; want_means returns it as ``self_means``);
@@ -517,6 +518,7 @@ class ChunkedDecoder:
         alpha_out = torch.zeros((src.shape[0], H), dtype=torch.float32) if want_alpha else None
         mean_sum = torch.zeros(H * d, device=dev, dtype=torch.float64)
         self_sum = torch.zeros(H * d, device=dev, dtype=torch.float64)
+        mlp_sum = 0.0
         for ci, a0 in enumerate(starts):
             a1 = min(n, a0 + node_chunk)
             t = dec.emb_nodes_dst(x_dst_in[a0:a1].to(dev).float())
@@ -553,7 +555,9 @@ class ChunkedDecoder:
                     r[:, h * d:(h + 1) * d] = self_means[h].to(device=dev, dtype=r.dtype)
                 if want_output:
                     o = blk.projection(m) if local_off else blk.projection(m + r) + t
-                    ys.append(dec.node_data_extractor(o if skip_mlp else blk.run_node_dst_mlp(o) + o).float().cpu())
+                    u = blk.run_node_dst_mlp(o) if mlp_mean is None else mlp_mean.to(device=dev, dtype=o.dtype).expand_as(o)
+                    mlp_sum = mlp_sum + u.sum(dim=0).double()
+                    ys.append(dec.node_data_extractor(u + o).float().cpu())
         if want_output:
             out["y"] = torch.cat(ys)
         if want_alpha:
@@ -561,6 +565,8 @@ class ChunkedDecoder:
         if want_means:
             out["head_means"] = (mean_sum / n).float().view(H, d)
             out["self_means"] = (self_sum / n).float().view(H, d)
+            if want_output:
+                out["mlp_mean"] = (mlp_sum / n).float()
         return out
 
 

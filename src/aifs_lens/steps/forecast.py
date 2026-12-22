@@ -230,13 +230,16 @@ def forecast_test(out, run, model: LoadedModel, graph: Graph, inputs: EncoderInp
     enc_random = ({f"encoder: head {h} random, same size": dict(perturb_heads=(h,), head_means=hr.head_means)
                    for h in range(n_he if HEADS_RUN is None else HEADS_RUN)} if SINGLE_ENCODER_HEADS else {})
     t0 = time.time()
-    # attention against MLP: all heads at their mean (the attention
-    # sends no detail), the same with the node MLP skipped, and the MLP skipped alone
+    # attention against MLP: all heads at their mean (the attention sends no detail), the same with the node MLP
+    # also at its mean over the nodes (mean of the normal pass), and the MLP at its mean alone
     all_he = tuple(range(n_he))
+    rec_mlp = {}
+    encoder_output(model, inputs, encoder_attention, record_mlp=rec_mlp)
+    mlp_enc = rec_mlp["mlp_mean"].to(enc_dev)
     enc_changes["encoder: all heads at their mean"] = dict(remove_heads=all_he, head_means=hr.head_means)
-    enc_changes["encoder: all heads at their mean, MLP skipped"] = dict(remove_heads=all_he, head_means=hr.head_means,
-                                                                         skip_mlp=True)
-    enc_changes["encoder: MLP skipped"] = dict(skip_mlp=True)
+    enc_changes["encoder: all heads and MLP at their mean"] = dict(remove_heads=all_he, head_means=hr.head_means,
+                                                                    mlp_mean=mlp_enc)
+    enc_changes["encoder: MLP at its mean"] = dict(mlp_mean=mlp_enc)
     enc_all = {**enc_changes, **enc_single, **enc_random}
     for i, (name, change) in enumerate(enc_all.items()):
         measure(name, *full_model(encoder_change=change))
@@ -247,7 +250,8 @@ def forecast_test(out, run, model: LoadedModel, graph: Graph, inputs: EncoderInp
     # decoder changes: the processor output is the normal one
     xp0 = run_processor(inputs.processor_input.float())
 
-    y_ref = dec(xp0, x_data)["y"]
+    r_ref = dec(xp0, x_data, want_means=True)
+    y_ref, mlp_dec = r_ref["y"], r_ref["mlp_mean"]
 
     def decoder_only(x_dst=None, **change):
         y = dec(xp0, x_data if x_dst is None else x_dst, **change)["y"]
@@ -266,9 +270,9 @@ def forecast_test(out, run, model: LoadedModel, graph: Graph, inputs: EncoderInp
     measure(f"decoder: the {len(dec_large)} largest heads removed {dec_large}", *decoder_only(remove_heads=tuple(dec_large), head_means=hm_dec))
     all_hd = tuple(range(n_hd))
     measure("decoder: all heads at their mean", *decoder_only(remove_heads=all_hd, head_means=hm_dec))
-    measure("decoder: all heads at their mean, MLP skipped",
-            *decoder_only(remove_heads=all_hd, head_means=hm_dec, skip_mlp=True))
-    measure("decoder: MLP skipped", *decoder_only(skip_mlp=True))
+    measure("decoder: all heads and MLP at their mean",
+            *decoder_only(remove_heads=all_hd, head_means=hm_dec, mlp_mean=mlp_dec))
+    measure("decoder: MLP at its mean", *decoder_only(mlp_mean=mlp_dec))
 
     # learned numbers (the N320 numbers are an input of the encoder and of the decoder; the O96 ones of the encoder only)
     def mean_cols(x, cols):

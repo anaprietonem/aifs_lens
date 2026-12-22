@@ -69,7 +69,7 @@ def matched_random(delta: torch.Tensor, seed: int = 0) -> torch.Tensor:
 
 @contextlib.contextmanager
 def mapper_change(mapper, edge_index_ref, alpha_fixed=None, remove_heads=(), head_means=None, record=None,
-                  perturb_heads=(), skip_mlp=False):
+                  perturb_heads=(), mlp_mean=None, record_mlp=None):
     """Change the attention of one mapper for one forward pass.
 
     Args:
@@ -86,8 +86,11 @@ def mapper_change(mapper, edge_index_ref, alpha_fixed=None, remove_heads=(), hea
         perturb_heads: the control of remove_heads: the message of these heads
             gets a random change of the same size at each node as replacing it by
             ``head_means`` would make (:func:`matched_random`).
-        skip_mlp: the node MLP of the destination skipped (``run_node_dst_mlp`` gives 0,
-            so the block output is the projection output + skip).
+        mlp_mean: [d] the mean over the nodes of the node MLP output of the normal pass; the MLP of
+            every node gives this mean (the MLP sends no information about the node, as ``head_means``
+            for the heads).
+        record_mlp: dict; receives ``mlp_mean`` [d], the mean over the nodes of the node MLP output
+            of this pass (summed over the chunks of nodes).
     """
     blk, conv = mapper.proc, mapper.proc.conv
     d = blk.out_channels_conv
@@ -144,8 +147,17 @@ def mapper_change(mapper, edge_index_ref, alpha_fixed=None, remove_heads=(), hea
                 out[:, h, :] = out[:, h, :] + matched_random(delta, seed=h)
             return orig_shard(out, *a, **kw)
         blk.shard_output_seq = _perturbed_shard
-    if skip_mlp:
-        blk.run_node_dst_mlp = lambda x, **kw: torch.zeros_like(x)
+    if mlp_mean is not None:
+        blk.run_node_dst_mlp = lambda x, **kw: mlp_mean.to(device=x.device, dtype=x.dtype).expand_as(x)
+    elif record_mlp is not None:
+        orig_mlp, acc = blk.run_node_dst_mlp, {"sum": 0.0, "n": 0}
+
+        def _mlp_rec(x, **kw):
+            u = orig_mlp(x, **kw)
+            acc["sum"] = acc["sum"] + u.detach().double().reshape(-1, u.shape[-1]).sum(0)
+            acc["n"] += u.reshape(-1, u.shape[-1]).shape[0]
+            return u
+        blk.run_node_dst_mlp = _mlp_rec
     if record is not None:
         hooks.append(blk.lin_self.register_forward_hook(lambda m, i, o: record.__setitem__("x_r", o.detach())))
     # v2 (newer anemoi-models): the mapper may run in chunks of destinations with the edges renumbered ("edges"
@@ -155,6 +167,8 @@ def mapper_change(mapper, edge_index_ref, alpha_fixed=None, remove_heads=(), hea
         mapper.shard_strategy = "heads"
     try:
         yield
+        if mlp_mean is None and record_mlp is not None:
+            record_mlp["mlp_mean"] = (acc["sum"] / max(acc["n"], 1)).float()
     finally:
         if old_shard is not None:
             mapper.shard_strategy = old_shard

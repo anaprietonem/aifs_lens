@@ -80,7 +80,7 @@ Code: `forecast.py`. All MSEs are area-weighted, per variable, then the median o
 | First step only | the change only in the first 6 h step of a rollout | If the error decays: the part is needed at every step. |
 
 Changes that are tested (encoder and decoder): a head held at its mean over the nodes ("removed"), the
-smallest or largest heads removed together, all heads at their mean, the MLP skipped, equal /
+smallest or largest heads removed together, all heads at their mean, the node MLP at its mean over the nodes (alone and with all heads at their mean), equal /
 distance-only / position-only weights, learned numbers removed, the T - 6 h input set to T.
 
 Limit: "skipped" removes a part completely. The next layer then gets a state in a form that it does not
