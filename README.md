@@ -123,7 +123,7 @@ reference values in `tests/data/`.
 
 - `docs/METRICS.md`: the formula and the meaning of each metric. `docs/metrics_table.md`: all of them in one table.
 - `docs/architecture/<model>/`: for each model, `shapes.md` (the shape of each term of the encoder, processor and
-  decoder) and three diagrams (`model_diagram.png`, `attention_diagram.png`, `update_diagram.png`).
+  decoder) and four diagrams (`model_diagram.png`, `attention_diagram.png`, `encoder_update_diagram.png`, `decoder_update_diagram.png`).
 
 ### Architecture docs
 

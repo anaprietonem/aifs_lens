@@ -36,7 +36,7 @@ def column(ax, title, sub, src_txt, dst_txt, n_src, out_txt, extra=None, decoder
     box(ax, 5.6, 9.9, 4.1, 0.9, dst_txt, DST, size=12, weight="bold")
     box(ax, 0.3, 8.1, 5.0, 1.1, msg + n_src, ATT, size=12)
     ax.text(3.0, 7.62, r"split: value part ($\alpha$ fixed)" "\n" r"+ weight part ($\alpha$ changes)" if decoder else r"split: values path ($\alpha$ fixed)" "\n" r"+ weights path ($\alpha$ changes)",
-            ha="left", fontsize=11, style="italic")
+            ha="left", fontsize=12, style="italic")
     box(ax, 5.9, 8.1, 3.8, 1.1, selft, SELF, size=12)
     if decoder:   # the split's grouping: the processor route (P m) and the point's own route (P r + t)
         box(ax, 0.3, 6.2, 5.0, 0.9, r"processor route  =  $P\,m_i$", OUT, size=13, weight="bold")
@@ -50,7 +50,7 @@ def column(ax, title, sub, src_txt, dst_txt, n_src, out_txt, extra=None, decoder
     # arrows
     arrow(ax, [(2.2, 9.85), (2.2, 9.25)])                                    # sources -> messages
     arrow(ax, [(7.0, 9.85), (4.6, 9.25)])                                    # destination (query) -> messages
-    ax.text(5.4, 9.62, "query", fontsize=11, style="italic")
+    ax.text(5.4, 9.62, "query", fontsize=12, style="italic")
     arrow(ax, [(7.8, 9.85), (7.8, 9.25)])                                    # destination -> self term
     arrow(ax, [(2.2, 8.05), (2.2, 7.15)]); arrow(ax, [(7.8, 8.05), (7.8, 7.15)])
     if decoder:
@@ -59,26 +59,28 @@ def column(ax, title, sub, src_txt, dst_txt, n_src, out_txt, extra=None, decoder
     else:
         arrow(ax, [(5.0, 6.15), (5.0, 5.55)])
         arrow(ax, [(9.75, 10.35), (10.3, 10.35), (10.3, 5.05), (9.75, 5.05)], color="#555555", lw=2.2)   # skip t_i
-    ax.text(10.35, 7.6, skipt, fontsize=11, ha="center", va="center", color="#333333",
+    ax.text(10.35, 7.6, skipt, fontsize=12, ha="center", va="center", color="#333333",
             bbox=dict(fc=SKIP, ec="#555555", boxstyle="round,pad=0.25"))
     arrow(ax, [(5.0, 4.55), (5.0, 3.95)])
     arrow(ax, [(5.0, 2.95), (5.0, 2.35)])
     arrow(ax, [(0.25, 5.05), (-0.25, 5.05), (-0.25, 1.85), (0.25, 1.85)], color="#555555", lw=2.2)    # y_i carried past the MLP
-    ax.text(-0.3, 3.45, r"+ $y_i$ (skip)", fontsize=11, ha="center", va="center", color="#333333",
+    ax.text(-0.3, 3.45, r"+ $y_i$ (skip)", fontsize=12, ha="center", va="center", color="#333333",
             bbox=dict(fc=SKIP, ec="#555555", boxstyle="round,pad=0.25"))
     if extra:
         ax.text(5, 0.6, extra, ha="center", fontsize=12, style="italic")
 
 
-fig, axes = plt.subplots(1, 2, figsize=(24, 12))
-column(axes[0], "Encoder block: update part", f"{GD} points j → {GH} node i",
+ENC = ("Encoder block: update part", f"{GD} points j → {GH} node i",
        f"sources j: {GD} points\nweather input (T−6, T) + fields", f"destination i: {GH} node\n" r"$t_i = \mathrm{emb}$(position + learned numbers)",
        f"(~{ENC_E['mean']:.0f} {GD} points per node)", r"encoder output  =  $y_i$ + MLP update   → processor",
-       r"In the split figures: update = $P\,(\Delta m + \Delta r)$ (values + weights + self term), skip = $\Delta t$, MLP = $\Delta$MLP update.")
-column(axes[1], "Decoder block", f"{GH} nodes j → target {GD} point i",
+       r"In the split figures: update = $P\,(\Delta m + \Delta r)$ (values + weights + self term)," "\n" r"skip = $\Delta t$, MLP = $\Delta$MLP update.")
+DEC = ("Decoder block", f"{GH} nodes j → target {GD} point i",
        f"processor output\n({GH} node states)", r"point input → point embedding" "\n" r"$t_i = \mathrm{emb}$(point input)",
        f"({DEC_EDGES} {GH} nodes per point)", r"block output = $y_i$ + MLP update  →  output layer" "\n→ predicted change (decoder output)",
-       "forecast = point input at T + predicted change (prognostic variables)", decoder=True)
-fig.suptitle("The update part of the mapper blocks: messages, self term, skip and MLP", fontsize=19)
-plt.tight_layout(rect=(0, 0, 1, 0.96))
-save(fig, "update_diagram.png", dpi=110)
+       "forecast = point input at T + predicted change (prognostic variables)")
+# one figure per block (each is used on its own in the blog)
+for args, name, dec in ((ENC, "encoder_update_diagram.png", False), (DEC, "decoder_update_diagram.png", True)):
+    fig, ax = plt.subplots(figsize=(12, 12))
+    column(ax, *args, decoder=dec)
+    plt.tight_layout()
+    save(fig, name, dpi=110)

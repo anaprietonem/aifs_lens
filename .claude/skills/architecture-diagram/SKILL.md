@@ -19,7 +19,7 @@ Files: `docs/architecture/`. Each model has a folder, for example `single_1.1/` 
    cd docs/architecture
    for s in model attention update; do python draw_${s}_diagram.py <folder>; done
    ```
-   Output: `<folder>/model_diagram.png`, `attention_diagram.png`, `update_diagram.png`.
+   Output: `<folder>/model_diagram.png`, `attention_diagram.png`, `encoder_update_diagram.png`, `decoder_update_diagram.png`.
 3. Open each PNG and compare its numbers with `facts.json`: grids, nodes, variables, input columns, node attributes,
    heads, head size (the score divisor is √head size), edges per node, layers, window.
 
