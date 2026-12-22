@@ -2,9 +2,8 @@
 
 ![version](https://img.shields.io/badge/version-0.1.0-blue) ![status](https://img.shields.io/badge/status-experimental-orange)
 
-Diagnostics of the attention heads in the AIFS mappers (encoder and decoder). The code makes the figures and numbers
-of the blog *Part 1 - Can we chop attention heads?*: where each head looks, what it reads and writes, what drives it,
-its effect on the forecast, and what it writes into the latent space.
+Diagnostics of the attention heads in the AIFS mappers (encoder and decoder). This code has been used to produce the figures and numbers
+of the blog *[Part 1 - Can we chop attention heads?](https://anaprietonemesio.substack.com/p/part-1-can-we-chop-attention-heads?r=1og1ja&utm_campaign=post-expanded-share&utm_medium=web)* that looks into answering questions like where each head looks, what it reads and writes, what drives it, its effect on the forecast, and what it writes into the latent space.
 
 The code supports two models:
 
