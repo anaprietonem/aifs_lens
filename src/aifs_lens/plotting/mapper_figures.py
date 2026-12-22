@@ -89,63 +89,18 @@ PCA_MAIN_HEADS = (3, 4, 7, 12, 15)    # the encoder heads that harm the forecast
 
 
 def fig_encoder_pca_heads(d):
-    """Which heads write each main direction of the encoder output, in ABSOLUTE terms: each part's share of a component
-    x the component's share of the total variance = the % of the total variance that the part writes along that
-    component. Top: stacked by part (bar height = the component's variance). Bottom: each head, with its total."""
-    hs = np.asarray(d["head_share"]); H, K = hs.shape; xs = np.arange(1, K + 1); var = 100 * np.asarray(d["var"][:K])
-    A = hs * var[None]                                                   # % of the total variance, per head and component
-    main = [h for h in PCA_MAIN_HEADS if h < H]; other = [h for h in range(H) if h not in main]
-    v1 = H == 16                                  # the main heads and the classes are those of AIFS 1.1
-    if not v1:
-        main, other = [], list(range(H))
-    bars = {**({f"the 5 main heads {tuple(main)}": A[main].sum(0)} if v1 else {}),
-            (f"the {len(other)} other heads" if v1 else f"all the {H} heads"): A[other].sum(0),
-            "self term, P r": np.asarray(d["share"]["self term, P r"])[:K] * var, "skip, t": np.asarray(d["share"]["skip, t"])[:K] * var,
-            "MLP update": np.asarray(d["share"]["MLP update"])[:K] * var}
-    cols = ["C3", "C1", "C2", "C7", "C4"][0 if v1 else 1:]
-    plt.rcParams.update({"font.size": 13})
-    fig, (ax, ax2) = plt.subplots(2, 1, figsize=(20, 14), gridspec_kw=dict(height_ratios=[1, 1.4]))
-    bp, bn = np.zeros(K), np.zeros(K)
-    for (n, v), c in zip(bars.items(), cols):
-        pos_, neg_ = np.where(v > 0, v, 0), np.where(v < 0, v, 0)
-        ax.bar(xs, pos_, bottom=bp, color=c, edgecolor="k", lw=0.4, label=pe_label(n))
-        ax.bar(xs, neg_, bottom=bn, color=c, edgecolor="k", lw=0.4)
-        bp += pos_; bn += neg_
-    ax.axhline(0, color="k", lw=0.8); ax.set_xticks(xs); ax.set_xlim(0.4, K + 0.6)
-    ax.set_ylabel("% of the total variance\nof the encoder output"); ax.grid(axis="y", alpha=0.3)
-    ax.legend(fontsize=12, ncol=5, loc="upper right")
-    ax.set_title("1. who writes each component, in % of the total variance (bar height: the component's variance)",
-                 fontsize=14, fontweight="bold", loc="left")
-    order = [h for c in WRITE_HEAD_CLASSES.values() for h in c] if v1 else list(range(H))
-    M = np.c_[A[order], A[order].sum(1)]
-    lim = float(np.abs(A).max()) or 1.0
-    im = ax2.imshow(M[:, :K], aspect="auto", cmap="RdBu_r", vmin=-lim, vmax=lim)
-    for r_ in range(len(order)):
-        for k in range(K):
-            ax2.text(k, r_, f"{M[r_, k]:.1f}" if abs(M[r_, k]) >= 0.05 else "", ha="center", va="center", fontsize=11,
-                     color="white" if abs(M[r_, k]) > 0.6 * lim else "black")
-    ax2.set_xticks(range(K)); ax2.set_xticklabels(xs); ax2.set_xlabel("principal component")
-    ax2.set_yticks(range(len(order)))
-    ax2.set_yticklabels([f"h{h}" + (" *" if h in main else "") + f"  (total {M[i, -1]:.1f}%)" for i, h in enumerate(order)], fontsize=12)
-    cls = {h: c for c, hh in WRITE_HEAD_CLASSES.items() for h in hh}
-    for t_, h in zip(ax2.get_yticklabels(), order):
-        t_.set_color(WRITE_CLASS_COLOUR[cls[h]] if v1 else "k")
-    fig.colorbar(im, ax=ax2, shrink=0.9, label="% of the total variance written along the component")
-    ax2.set_title("2. each head (" + ("*: main head; " if v1 else "") + "total = its sum over the 20 components; empty: below 0.05%)",
-                  fontsize=14, fontweight="bold", loc="left")
-    fig.suptitle("Encoder output PCA, split by head, in absolute terms; " + d.get("what", "global mean removed"), fontsize=16)
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
-    return fig
+    """Which encoder heads write each main direction of the encoder output, in absolute terms, in the same form as the
+    decoder figure: the head shares of each component are scaled to add up to 1 (the heads only; the self term, the
+    skip and the MLP are left out), then x the component's share of the variance."""
+    hs = np.asarray(d["head_share"])[:, :10]
+    tot = hs.sum(0, keepdims=True)
+    return fig_decoder_output_pca_heads(dict(
+        head_share=hs / np.where(np.abs(tot) > 1e-12, tot, 1.0), var=d["var"][:10],
+        ylabel="% of the variance of\nthe encoder output",
+        title="Encoder: which heads write the main patterns of the encoder output, in absolute terms\n"
+              "The head shares of each component add up to 1 (the heads only; the self term, the skip and the MLP are left out)"))
 
 
-# the Dirichlet classes of the encoder heads (encoder.geometry_vs_content; the same on 2024-12-06 and 2025-10-27)
-WRITE_HEAD_CLASSES = {"direction": (0, 1, 2, 3, 4, 5, 7, 10, 12, 14), "distance": (6, 8, 9, 15), "content": (11, 13)}
-
-
-WRITE_CLASS_COLOUR = {"direction": "C0", "distance": "C1", "content": "C2", "MLP (rest)": "0.55"}
-
-
-@replottable("encoder_neighbours")
 def fig_encoder_neighbours(d):
     deg, lat, lon = np.asarray(d["deg"], float), np.asarray(d["lat"]), np.asarray(d["lon"])
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
@@ -265,7 +220,7 @@ def fig_decoder_output_pca_heads(d):
                label=f"head {h}" if h in big else None)
         bot += A[h]
     a1.bar([np.nan], [np.nan], color="0.75", label=f"the other {H - len(big)} heads")
-    a1.set_xticks(xs); a1.set_xticklabels([f"PC{k}" for k in xs]); a1.set_ylabel("% of the variance of\nthe predicted 6-h change")
+    a1.set_xticks(xs); a1.set_xticklabels([f"PC{k}" for k in xs]); a1.set_ylabel(d.get("ylabel", "% of the variance of\nthe predicted 6-h change"))
     a1.grid(axis="y", alpha=0.3); a1.legend(fontsize=12, ncol=6, loc="upper right")
     a1.set_title("1. who writes each component (bar height: the component's variance)", fontsize=13, fontweight="bold", loc="left")
     lim = float(np.abs(A).max()) or 1.0; im = a2.imshow(A, aspect="auto", cmap="RdBu_r", vmin=-lim, vmax=lim)
@@ -277,8 +232,8 @@ def fig_decoder_output_pca_heads(d):
     a2.set_yticklabels([f"head {h} (total {tot[h]:.1f}%)" for h in range(H)], fontsize=12)
     fig.colorbar(im, ax=a2, shrink=0.9, label="% of the variance written along the component")
     a2.set_title("2. each head (total: its sum over the 10 components; empty: below 0.05%)", fontsize=13, fontweight="bold", loc="left")
-    fig.suptitle(f"Decoder: which heads write the main patterns of the predicted 6-h change, in absolute terms ({d['date']})\n"
-                 "The head shares of each component add up to 1 (the heads only; the point embedding and the MLP are not split here)", fontsize=14)
+    fig.suptitle(d.get("title") or (f"Decoder: which heads write the main patterns of the predicted 6-h change, in absolute terms ({d['date']})\n"
+                 "The head shares of each component add up to 1 (the heads only; the point embedding and the MLP are not split here)"), fontsize=14)
     fig.tight_layout(rect=(0, 0, 1, 0.92)); return fig
 
 

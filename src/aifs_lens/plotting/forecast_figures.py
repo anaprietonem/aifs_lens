@@ -93,8 +93,7 @@ def fig_heads_removed(d):
         names_h = [f"{block}: head {h} removed" for h in range(n_h)]
         cls = d["classes"][block]
         ax = axes[0, c]
-        ax.bar(xs, [ratio[n] for n in names_h], color=[cls["colour"][h] for h in range(n_h)], edgecolor="k", lw=0.6)
-        head_class_legend(ax, cls)
+        ax.bar(xs, [ratio[n] for n in names_h], color="C2", edgecolor="k", lw=0.6)
         ax.set_xticks(xs); ax.set_xlabel(f"{block} head removed (held at its mean)", fontsize=15)
         ax.grid(axis="y", alpha=0.3); ax.tick_params(labelsize=14)
         axes[0, c].axhline(1, color="k", lw=0.8)
